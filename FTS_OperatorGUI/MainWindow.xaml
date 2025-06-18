@@ -1,0 +1,59 @@
+﻿<Window x:Class="FTS_OperatorGUI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:local="clr-namespace:FTS_OperatorGUI"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        mc:Ignorable="d"
+        Title="Operator GUI"
+        Height="750" Width="600"
+        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        Background="{DynamicResource MaterialDesignPaper}"
+        FontFamily="{DynamicResource MaterialDesignFont}"
+        TextElement.FontSize="14">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+        <!-- Row 0: Header -->
+        <DockPanel Margin="10">
+            <Image Source="OpenTAP_Logo.png" Height="40" />
+        </DockPanel>
+
+        <!-- Row 1: Test Plan Selection -->
+        <StackPanel Margin="20" Grid.Row="1">
+            <TextBlock Text="Test Plan" Margin="0,5,0,0" />
+            <TextBox materialDesign:HintAssist.Hint="Enter test plan name" />
+        </StackPanel>
+
+        <!-- Row 2: Serial Number -->
+        <StackPanel Margin="20" Grid.Row="2">
+            <TextBlock Text="Serial #" Margin="0,5,0,0" />
+            <TextBox materialDesign:HintAssist.Hint="even numbers" />
+        </StackPanel>
+
+        <!-- Row 3: Test Buttons -->
+        <StackPanel Orientation="Horizontal" Margin="20" Grid.Row="3" HorizontalAlignment="Center" Spacing="20">
+            <Button Style="{StaticResource MaterialDesignFloatingActionButton}" Width="50" Height="50">
+                <materialDesign:PackIcon Kind="Play" />
+            </Button>
+
+            <ProgressBar IsIndeterminate="True" Width="50" Height="8" VerticalAlignment="Center"/>
+
+            <Button Style="{StaticResource MaterialDesignFloatingActionButton}" Width="50" Height="50">
+                <materialDesign:PackIcon Kind="Stop" />
+            </Button>
+        </StackPanel>
+
+        <!-- Row 4: Verdict -->
+        <StackPanel Margin="20" Grid.Row="4">
+            <TextBlock Text="Verdict" />
+            <TextBox Text="Status will appear here..." IsReadOnly="True" />
+        </StackPanel>
+
+        <!-- Row 5: Status -->
+        <TextBlock Grid.Row="5" Margin="20" Text="Test Plan Execution Status" FontStyle="Italic" />
+    </Grid>
+</Window>
+
+
+
