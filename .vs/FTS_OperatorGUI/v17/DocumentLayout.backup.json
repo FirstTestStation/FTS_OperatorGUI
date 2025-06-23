@@ -3,14 +3,16 @@
   "WorkspaceRootPath": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|c:\\station_de_test\\github\\opentap_fts_gui\\fts_operatorgui\\fts_operatorgui\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}",
+      "RelativeMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|solutionrelative:fts_operatorgui\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|c:\\station_de_test\\github\\opentap_fts_gui\\fts_operatorgui\\fts_operatorgui\\app.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|solutionrelative:fts_operatorgui\\app.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|c:\\station_de_test\\github\\opentap_fts_gui\\fts_operatorgui\\fts_operatorgui\\testplanmodel.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|solutionrelative:fts_operatorgui\\testplanmodel.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\5e4dbef361365caabfb56f962a9679daa55fbf0e20d2e3eb49825b9aa4b489ac\\RuntimeType.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\484d86f41c34f7a94b72de8b88578cb61f39875cefb89fd14dc5c87b7d72b102\\TypeData.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|c:\\station_de_test\\github\\opentap_fts_gui\\fts_operatorgui\\fts_operatorgui\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -21,12 +23,10 @@
       "RelativeMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|solutionrelative:fts_operatorgui\\app.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|c:\\station_de_test\\github\\opentap_fts_gui\\fts_operatorgui\\fts_operatorgui\\app.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|solutionrelative:fts_operatorgui\\app.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\5e4dbef361365caabfb56f962a9679daa55fbf0e20d2e3eb49825b9aa4b489ac\\RuntimeType.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|c:\\station_de_test\\github\\opentap_fts_gui\\fts_operatorgui\\fts_operatorgui\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}",
-      "RelativeMoniker": "D:0:0:{B15778F5-1118-417F-876A-503A8B5ED2E9}|FTS_OperatorGUI\\FTS_OperatorGUI.csproj|solutionrelative:fts_operatorgui\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\484d86f41c34f7a94b72de8b88578cb61f39875cefb89fd14dc5c87b7d72b102\\TypeData.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -36,7 +36,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 3,
+          "SelectedChildIndex": 5,
           "Children": [
             {
               "$type": "Bookmark",
@@ -44,7 +44,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 5,
               "Title": "RuntimeType.cs",
               "DocumentMoniker": "C:\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\5e4dbef361365caabfb56f962a9679daa55fbf0e20d2e3eb49825b9aa4b489ac\\RuntimeType.cs",
               "RelativeDocumentMoniker": "..\\..\\..\\..\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\5e4dbef361365caabfb56f962a9679daa55fbf0e20d2e3eb49825b9aa4b489ac\\RuntimeType.cs",
@@ -56,7 +56,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 6,
               "Title": "TypeData.cs",
               "DocumentMoniker": "C:\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\484d86f41c34f7a94b72de8b88578cb61f39875cefb89fd14dc5c87b7d72b102\\TypeData.cs",
               "RelativeDocumentMoniker": "..\\..\\..\\..\\Users\\Daniel\\AppData\\Local\\Temp\\.vsdbgsrc\\484d86f41c34f7a94b72de8b88578cb61f39875cefb89fd14dc5c87b7d72b102\\TypeData.cs",
@@ -68,13 +68,13 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 2,
               "Title": "TestPlanModel.cs",
               "DocumentMoniker": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\TestPlanModel.cs",
               "RelativeDocumentMoniker": "FTS_OperatorGUI\\TestPlanModel.cs",
               "ToolTip": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\TestPlanModel.cs",
               "RelativeToolTip": "FTS_OperatorGUI\\TestPlanModel.cs",
-              "ViewState": "AgIAAFoAAAAAAAAAAAAAAGoAAAAQAAAAAAAAAA==",
+              "ViewState": "AgIAAAkAAAAAAAAAAAAAANkAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2025-06-20T14:15:46.609Z",
               "EditorCaption": ""
@@ -87,24 +87,26 @@
               "RelativeDocumentMoniker": "FTS_OperatorGUI\\MainWindow.xaml.cs",
               "ToolTip": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\MainWindow.xaml.cs",
               "RelativeToolTip": "FTS_OperatorGUI\\MainWindow.xaml.cs",
-              "ViewState": "AgIAACEAAAAAAAAAAAAUwC0AAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAACoAAAAAAAAAAAAowC0AAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-06-20T13:55:55.185Z"
+              "WhenOpened": "2025-06-20T13:55:55.185Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 0,
               "Title": "MainWindow.xaml",
               "DocumentMoniker": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\MainWindow.xaml",
               "RelativeDocumentMoniker": "FTS_OperatorGUI\\MainWindow.xaml",
-              "ToolTip": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\MainWindow.xaml",
-              "RelativeToolTip": "FTS_OperatorGUI\\MainWindow.xaml",
+              "ToolTip": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\MainWindow.xaml*",
+              "RelativeToolTip": "FTS_OperatorGUI\\MainWindow.xaml*",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003549|",
-              "WhenOpened": "2025-06-20T01:05:44.779Z"
+              "WhenOpened": "2025-06-20T01:05:44.779Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 1,
               "Title": "App.xaml.cs",
               "DocumentMoniker": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\App.xaml.cs",
               "RelativeDocumentMoniker": "FTS_OperatorGUI\\App.xaml.cs",
@@ -112,7 +114,8 @@
               "RelativeToolTip": "FTS_OperatorGUI\\App.xaml.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-06-20T01:07:47.579Z"
+              "WhenOpened": "2025-06-20T01:07:47.579Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
@@ -123,7 +126,8 @@
               "ToolTip": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\App.xaml",
               "RelativeToolTip": "FTS_OperatorGUI\\App.xaml",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003549|",
-              "WhenOpened": "2025-06-20T00:06:08.769Z"
+              "WhenOpened": "2025-06-20T00:06:08.769Z",
+              "EditorCaption": ""
             }
           ]
         }

@@ -1,4 +1,4 @@
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\MaterialDesignThemes.Wpf.dll
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_logo.png
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_OperatorGUI.exe
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_OperatorGUI.deps.json
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_OperatorGUI.runtimeconfig.json
@@ -7,15 +7,19 @@ C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\De
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\ControlzEx.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\MahApps.Metro.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\MaterialDesignColors.dll
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\MaterialDesignThemes.Wpf.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\MaterialDesignThemes.MahApps.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\Microsoft.Xaml.Behaviors.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\OpenTap.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.csproj.AssemblyReference.cache
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\MainWindow.baml
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\App.baml
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\MainWindow.g.cs
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\App.g.cs
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI_Content.g.cs
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\GeneratedInternalTypeHelper.g.cs
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI_MarkupCompile.cache
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI_MarkupCompile.lref
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\MainWindow.baml
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.g.resources
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.GeneratedMSBuildEditorConfig.editorconfig
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.AssemblyInfoInputs.cache
@@ -28,5 +32,3 @@ C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\De
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.pdb
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.genruntimeconfig.cache
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\ref\FTS_OperatorGUI.dll
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_logo.png
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI_Content.g.cs

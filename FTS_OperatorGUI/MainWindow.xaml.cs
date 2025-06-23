@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 using OpenTap;
+using FTS_OperatorGUI;
+
 
 namespace FTS_OperatorGUI
 {
@@ -17,6 +19,8 @@ namespace FTS_OperatorGUI
             };
         }
 
+
+
         private void BrowsePlanButton_Click(object sender, RoutedEventArgs e)
         {
             OpenFileDialog dlg = new OpenFileDialog
@@ -30,6 +34,8 @@ namespace FTS_OperatorGUI
                 if (DataContext is TestPlanModel testPlanModel)
                 {
                     testPlanModel.TestPlanPath = dlg.FileName;
+                    testPlanModel.LoadStepInfo();  // ✅ Load step list from .TapPlan
+
                     Debug.WriteLine($"TestPlanPath set to: {dlg.FileName}");
                 }
             }
