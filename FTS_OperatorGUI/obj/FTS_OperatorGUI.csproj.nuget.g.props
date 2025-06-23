@@ -14,7 +14,7 @@
     <SourceRoot Include="C:\Program Files (x86)\Microsoft Visual Studio\Shared\NuGetPackages\" />
   </ItemGroup>
   <ImportGroup Condition=" '$(ExcludeRestorePackageImports)' != 'true' ">
-    <Import Project="$(NuGetPackageRoot)opentap\9.28.2\build\OpenTap.props" Condition="Exists('$(NuGetPackageRoot)opentap\9.28.2\build\OpenTap.props')" />
+    <Import Project="$(NuGetPackageRoot)opentap\9.28.3\build\OpenTap.props" Condition="Exists('$(NuGetPackageRoot)opentap\9.28.3\build\OpenTap.props')" />
   </ImportGroup>
   <PropertyGroup Condition=" '$(ExcludeRestorePackageImports)' != 'true' ">
     <PkgMicrosoft_Xaml_Behaviors_Wpf Condition=" '$(PkgMicrosoft_Xaml_Behaviors_Wpf)' == '' ">C:\Users\Daniel\.nuget\packages\microsoft.xaml.behaviors.wpf\1.1.39</PkgMicrosoft_Xaml_Behaviors_Wpf>

@@ -1,13 +1,17 @@
 {
   "version": 2,
-  "dgSpecHash": "Ci9c+4ym/aI=",
+  "dgSpecHash": "r3nbwhx5QSM=",
   "success": true,
   "projectFilePath": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\FTS_OperatorGUI.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\Daniel\\.nuget\\packages\\controlzex\\4.3.0\\controlzex.4.3.0.nupkg.sha512",
+    "C:\\Users\\Daniel\\.nuget\\packages\\mahapps.metro\\2.0.0\\mahapps.metro.2.0.0.nupkg.sha512",
     "C:\\Users\\Daniel\\.nuget\\packages\\materialdesigncolors\\5.2.1\\materialdesigncolors.5.2.1.nupkg.sha512",
     "C:\\Users\\Daniel\\.nuget\\packages\\materialdesignthemes\\5.2.1\\materialdesignthemes.5.2.1.nupkg.sha512",
+    "C:\\Users\\Daniel\\.nuget\\packages\\materialdesignthemes.mahapps\\5.2.1\\materialdesignthemes.mahapps.5.2.1.nupkg.sha512",
     "C:\\Users\\Daniel\\.nuget\\packages\\microsoft.xaml.behaviors.wpf\\1.1.39\\microsoft.xaml.behaviors.wpf.1.1.39.nupkg.sha512",
-    "C:\\Users\\Daniel\\.nuget\\packages\\opentap\\9.28.2\\opentap.9.28.2.nupkg.sha512"
+    "C:\\Users\\Daniel\\.nuget\\packages\\opentap\\9.28.3\\opentap.9.28.3.nupkg.sha512",
+    "C:\\Users\\Daniel\\.nuget\\packages\\system.text.json\\4.7.2\\system.text.json.4.7.2.nupkg.sha512"
   ],
   "logs": []
 }

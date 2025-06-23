@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Package InfoLink="http://www.keysight.com/find/TAP" Date="05/05/2025 07:58:29" Name="OpenTAP" Version="9.28.2+504225fd" Architecture="x64" OS="Windows" xmlns="http://opentap.io/schemas/package">
-  <Hash>ONsQWd8FMS9k2GeDQPFxN_HTeeI</Hash>
+<Package InfoLink="http://www.keysight.com/find/TAP" Date="06/19/2025 10:42:23" Name="OpenTAP" Version="9.28.3+8349ea70" Architecture="x64" OS="Windows" xmlns="http://opentap.io/schemas/package">
+  <Hash>B7lEdw7hM6Yc46G_kficAjnonv0</Hash>
   <Description>This is the OpenTAP package that contain the most common functionality used in test automation. It controls test plan (list of test steps) execution and provides access to functionality offered by plugins. This covers logging functionality, result handling (database) and instrument communication (user-developed hardware drivers, for example). OpenTAP also includes a CLI and a plugin manager that finds and handles plugins (test steps, DUT and Instrument interfaces, etc.).
         <Status>Released</Status><Organisation>Keysight Technologies</Organisation></Description>
   <Owner>OpenTAP</Owner>
@@ -464,7 +464,7 @@
           <Groups />
         </Plugin>
       </Plugins>
-      <Hash>5E9133BA2D9DC7847AFDA77C3C1E00AFFCC3B66F</Hash>
+      <Hash>FBDC1A948D5BD79DA21BA28EA0F4C7B22300E492</Hash>
     </File>
     <File Path="OpenTap.Package.dll">
       <Plugins>
@@ -781,7 +781,7 @@
           <Groups />
         </Plugin>
       </Plugins>
-      <Hash>E73C03FD4DDF293F0D3F71ED76202C0043415BBB</Hash>
+      <Hash>4393C0F4A92F714AABAE466DAB58BBA832D5B722</Hash>
     </File>
     <File Path="Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll">
       <Plugins>
@@ -996,22 +996,22 @@
           <Groups />
         </Plugin>
       </Plugins>
-      <Hash>433408C8ACB14F47A0554D2A931CF1B15CDC4140</Hash>
+      <Hash>E1B7482A19B8F8761B0CD6AD4B53EAA8D6AADC57</Hash>
     </File>
     <File Path="Packages/OpenTAP/OpenTap.Cli.dll">
-      <Hash>7AE6D88FCA420E2CD185A6609AD7A4764D5AC098</Hash>
+      <Hash>716B651A9485FED93106ED3BB90EB396480D7531</Hash>
     </File>
     <File Path="tap.exe">
-      <Hash>82596791E5F019A18A22DEB0DAF5936BC02055A5</Hash>
+      <Hash>4968A1EA00B085679C6F5FE987D6677714CC066B</Hash>
     </File>
     <File Path="Packages/OpenTAP/tap.exe.new">
-      <Hash>F2D88A38219B94E437EB8CC5E898F35AAA368E7D</Hash>
+      <Hash>24A6081046F94978BEBD19F4FA879F7C66146C33</Hash>
     </File>
     <File Path="Packages/OpenTAP/Tap.Upgrader.exe">
-      <Hash>2551CD61B09ADA0DD45D69A77B55D89CFDC315C4</Hash>
+      <Hash>2A9ADDF473B85D5489E8DE1E329074EA27769EA3</Hash>
     </File>
     <File Path="OpenTapApiReference.chm">
-      <Hash>5BA378E661C6831C2B33261E429EE2027E1BB6CC</Hash>
+      <Hash>25684327CEC9F205AD12CE221D4290FB13D41091</Hash>
     </File>
     <File Path="Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.dll.x64">
       <Hash>B80389A6368B85BA6C3015B2198C2A4F6AB7D262</Hash>

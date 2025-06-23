@@ -6,6 +6,29 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v8.0": {
+      "ControlzEx/4.3.0": {
+        "dependencies": {
+          "Microsoft.Xaml.Behaviors.Wpf": "1.1.39",
+          "System.Text.Json": "4.7.2"
+        },
+        "runtime": {
+          "lib/netcoreapp3.1/ControlzEx.dll": {
+            "assemblyVersion": "4.0.0.0",
+            "fileVersion": "4.3.0.108"
+          }
+        }
+      },
+      "MahApps.Metro/2.0.0": {
+        "dependencies": {
+          "ControlzEx": "4.3.0"
+        },
+        "runtime": {
+          "lib/netcoreapp3.1/MahApps.Metro.dll": {
+            "assemblyVersion": "2.0.0.0",
+            "fileVersion": "2.0.0.894"
+          }
+        }
+      },
       "MaterialDesignColors/5.2.1": {
         "runtime": {
           "lib/net8.0/MaterialDesignColors.dll": {
@@ -26,6 +49,19 @@
           }
         }
       },
+      "MaterialDesignThemes.MahApps/5.2.1": {
+        "dependencies": {
+          "MahApps.Metro": "2.0.0",
+          "MaterialDesignColors": "5.2.1",
+          "MaterialDesignThemes": "5.2.1"
+        },
+        "runtime": {
+          "lib/net8.0/MaterialDesignThemes.MahApps.dll": {
+            "assemblyVersion": "5.2.1.0",
+            "fileVersion": "5.2.1.0"
+          }
+        }
+      },
       "Microsoft.Xaml.Behaviors.Wpf/1.1.39": {
         "runtime": {
           "lib/net5.0-windows7.0/Microsoft.Xaml.Behaviors.dll": {
@@ -34,17 +70,39 @@
           }
         }
       },
-      "OpenTAP/9.28.2": {
+      "OpenTAP/9.28.3": {
         "runtime": {
           "lib/netstandard2.0/OpenTap.dll": {
-            "assemblyVersion": "9.28.2.0",
-            "fileVersion": "9.28.2.0"
+            "assemblyVersion": "9.28.3.0",
+            "fileVersion": "9.28.3.0"
+          }
+        }
+      },
+      "System.Text.Json/4.7.2": {
+        "runtime": {
+          "lib/netcoreapp3.0/System.Text.Json.dll": {
+            "assemblyVersion": "4.0.1.2",
+            "fileVersion": "4.700.20.21406"
           }
         }
       }
     }
   },
   "libraries": {
+    "ControlzEx/4.3.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-I7PKmQNIMO9+s4s50WXOApotnyEKL9G8vvYrZY7CLe7nufXwRSv+vWPrd4BYwZDQiWHbBwnXsC8zUPgPnEWr6g==",
+      "path": "controlzex/4.3.0",
+      "hashPath": "controlzex.4.3.0.nupkg.sha512"
+    },
+    "MahApps.Metro/2.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-btjlE3Q8iebJB+4TBJZLcJBQZshKYqfkcATj9AS8veq4a506uE71NOTE1OSoavOJ70xasBjcdc+VuN17l+kIqw==",
+      "path": "mahapps.metro/2.0.0",
+      "hashPath": "mahapps.metro.2.0.0.nupkg.sha512"
+    },
     "MaterialDesignColors/5.2.1": {
       "type": "package",
       "serviceable": true,
@@ -59,6 +117,13 @@
       "path": "materialdesignthemes/5.2.1",
       "hashPath": "materialdesignthemes.5.2.1.nupkg.sha512"
     },
+    "MaterialDesignThemes.MahApps/5.2.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-8lbnJKQjn3Ri6irNSl797AK3AqgtlYs7NjDsCXPYRhrua2ULb5qX2AY7F7vwpHDPRj8II+auW6trTxS0Im9iEw==",
+      "path": "materialdesignthemes.mahapps/5.2.1",
+      "hashPath": "materialdesignthemes.mahapps.5.2.1.nupkg.sha512"
+    },
     "Microsoft.Xaml.Behaviors.Wpf/1.1.39": {
       "type": "package",
       "serviceable": true,
@@ -66,12 +131,19 @@
       "path": "microsoft.xaml.behaviors.wpf/1.1.39",
       "hashPath": "microsoft.xaml.behaviors.wpf.1.1.39.nupkg.sha512"
     },
-    "OpenTAP/9.28.2": {
+    "OpenTAP/9.28.3": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-T+rXEHEhGR+9JhL66pDXSnLidQvtfZLnqdLnnxJ/Zw8FjzzQ8YuwQpKkG8goU6ykhxA6AOHY6qita60As5QOlw==",
-      "path": "opentap/9.28.2",
-      "hashPath": "opentap.9.28.2.nupkg.sha512"
+      "sha512": "sha512-MM1/1CZz5+h1THZCFWNEM6YZrCJEbfFH7bz1KY05P5D+TWylOuYCMO40SmVBXtY/BLEabxUVXruAl/JWFfETTQ==",
+      "path": "opentap/9.28.3",
+      "hashPath": "opentap.9.28.3.nupkg.sha512"
+    },
+    "System.Text.Json/4.7.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-TcMd95wcrubm9nHvJEQs70rC0H/8omiSGGpU4FQ/ZA1URIqD4pjmFJh2Mfv1yH1eHgJDWTi2hMDXwTET+zOOyg==",
+      "path": "system.text.json/4.7.2",
+      "hashPath": "system.text.json.4.7.2.nupkg.sha512"
     }
   }
 }

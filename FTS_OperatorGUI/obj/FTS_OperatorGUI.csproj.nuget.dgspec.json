@@ -58,9 +58,13 @@
               "target": "Package",
               "version": "[5.2.1, )"
             },
+            "MaterialDesignThemes.MahApps": {
+              "target": "Package",
+              "version": "[5.2.1, )"
+            },
             "OpenTAP": {
               "target": "Package",
-              "version": "[9.28.2, )"
+              "version": "[9.28.3, )"
             }
           },
           "imports": [

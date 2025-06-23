@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("FTS_OperatorGUI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b06960df856a61c3150765e4c95b219b21b8e36c")]
 [assembly: System.Reflection.AssemblyProductAttribute("FTS_OperatorGUI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("FTS_OperatorGUI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
