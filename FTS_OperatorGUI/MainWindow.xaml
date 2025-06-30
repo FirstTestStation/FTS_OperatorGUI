@@ -15,6 +15,7 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <local:VerdictToBrushConverter x:Key="VerdictToBrushConverter" />
     </Window.Resources>
 
     <DockPanel>
@@ -279,22 +280,23 @@
 
                     <!-- TreeView -->
                     <Border Grid.Row="1"
-                            BorderBrush="{DynamicResource MaterialDesignDivider}"
-                            BorderThickness="1"
-                            Background="{DynamicResource MaterialDesignPaper}"
-                            CornerRadius="2"
-                            Margin="0"
-                            Padding="4">
+        BorderBrush="{DynamicResource MaterialDesignDivider}"
+        BorderThickness="1"
+        Background="{DynamicResource MaterialDesignPaper}"
+        CornerRadius="2"
+        Margin="0"
+        Padding="4">
 
                         <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Auto"
-                                      HorizontalAlignment="Stretch"
-                                      VerticalAlignment="Stretch">
+                  HorizontalScrollBarVisibility="Auto"
+                  HorizontalAlignment="Stretch"
+                  VerticalAlignment="Stretch">
 
-                            <TreeView ItemsSource="{Binding PlanSteps}"
-                                      AlternationCount="2"
-                                      HorizontalAlignment="Stretch"
-                                      MinWidth="300">
+                            <TreeView x:Name="PlanStepsTreeView"
+                  ItemsSource="{Binding PlanSteps}"
+                  AlternationCount="2"
+                  HorizontalAlignment="Stretch"
+                  MinWidth="300">
 
                                 <TreeView.Resources>
                                     <!-- Alternating row colors using themed backgrounds -->
@@ -314,35 +316,54 @@
 
                                     <!-- Hierarchical layout: Step #, Name, Type -->
                                     <HierarchicalDataTemplate DataType="{x:Type local:StepInfo}"
-                                                              ItemsSource="{Binding Children}">
+                          ItemsSource="{Binding Children}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="60" />
+                                                <!-- Step number -->
+                                                <ColumnDefinition Width="30" />
+                                                <!-- Icon -->
                                                 <ColumnDefinition Width="*" />
+                                                <!-- Name -->
                                                 <ColumnDefinition Width="Auto" />
+                                                <!-- Step type -->
                                             </Grid.ColumnDefinitions>
 
+                                            <!-- Step number first -->
                                             <TextBlock Grid.Column="0"
-                                                       Foreground="{DynamicResource MaterialDesignBodyLight}"
-                                                       Text="{Binding StepNumber}"
-                                                       FontWeight="Bold"
-                                                       HorizontalAlignment="Left"
-                                                       Margin="0,0,5,0" />
+                   Foreground="{DynamicResource MaterialDesignBodyLight}"
+                   Text="{Binding StepNumber}"
+                   FontWeight="Bold"
+                   HorizontalAlignment="Left"
+                   Margin="0,0,5,0" />
+
+                                            <!-- Icon after step number -->
                                             <TextBlock Grid.Column="1"
-                                                       Foreground="{DynamicResource MaterialDesignBody}"
-                                                       Text="{Binding Name}"
-                                                       FontWeight="Bold" />
+                   Text="{Binding IconSymbol}"
+                   FontWeight="Bold"
+                   FontSize="16"
+                   VerticalAlignment="Center"
+                   HorizontalAlignment="Center"
+                   Foreground="{Binding Passed, Converter={StaticResource VerdictToBrushConverter}}" />
+
+                                            <!-- Step name -->
                                             <TextBlock Grid.Column="2"
-                                                       Foreground="{DynamicResource MaterialDesignBody}"
-                                                       Text="{Binding StepType}"
-                                                       Margin="20,0,0,0" />
+                   Foreground="{DynamicResource MaterialDesignBody}"
+                   Text="{Binding Name}"
+                   FontWeight="Bold" />
+
+                                            <!-- Step type -->
+                                            <TextBlock Grid.Column="3"
+                   Foreground="{DynamicResource MaterialDesignBody}"
+                   Text="{Binding StepType}"
+                   Margin="20,0,0,0" />
                                         </Grid>
                                     </HierarchicalDataTemplate>
-
                                 </TreeView.Resources>
                             </TreeView>
                         </ScrollViewer>
                     </Border>
+
 
                 </Grid>
             </Border>
@@ -351,8 +372,8 @@
             <GridSplitter Grid.Row="3"
                           Grid.ColumnSpan="3"
                           Height="2"
-                          Background="{DynamicResource MaterialDesignDivider}"
-                          Foreground="{DynamicResource MaterialDesignBody}"
+                          Background="{DynamicResource MaterialDesignBody}"
+                          Foreground="{DynamicResource MaterialDesignDivider}"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Center"
                           ShowsPreview="True" />
@@ -367,7 +388,7 @@
                 <!-- Label -->
                 <TextBlock Grid.Row="0"
                Text="Status:"
-               FontSize="16"
+               FontSize="14"
                FontWeight="SemiBold"
                Foreground="{DynamicResource MaterialDesignBody}"
                Margin="0,0,1,0"
@@ -383,20 +404,19 @@
             VerticalAlignment="Stretch"
             Padding="4" 
             MinHeight="100" MaxHeight="105">
-                   
-          
-                    <TextBox Name="StatusBox"
-                 Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}"
-                 IsReadOnly="True"
-                 TextWrapping="Wrap"
-                 AcceptsReturn="True"
-                 VerticalScrollBarVisibility="Auto"
-                 HorizontalScrollBarVisibility="Disabled"
-                 HorizontalAlignment="Stretch"
-                 VerticalAlignment="Stretch"
-                 Background="Transparent"
-                 BorderThickness="0"
-                 TextChanged="StatusBox_TextChanged" />
+
+                    <RichTextBox
+    x:Name="StatusBox"
+    Foreground="{DynamicResource MaterialDesignBody}" 
+    FontFamily="{DynamicResource MaterialDesignBodyFontFamily}"
+    FontSize="{DynamicResource MaterialDesignBodyFontSize}"
+    IsReadOnly="True"
+    Background="Transparent"
+    BorderThickness="0"
+    VerticalScrollBarVisibility="Auto"
+    HorizontalScrollBarVisibility="Disabled" />
+
+
                 </Border>
             </Grid>
 

@@ -14,6 +14,9 @@ using MaterialDesignThemes.Wpf; // Add this namespace
 using System.Windows.Threading; // Add this namespace
 using System.Windows.Controls.Primitives;
 using System.Threading;
+using System.Windows.Documents;
+using System.Drawing;
+using System.Windows.Interop;
 
 
 
@@ -25,17 +28,40 @@ namespace FTS_OperatorGUI
         private bool isDarkMode = false;
         public ObservableCollection<string> RecentTestPlans { get; set; } = new ObservableCollection<string>();
 
+
+        private TestPlanModel testPlanModel;
+
         public MainWindow()
         {
             InitializeComponent();
 
             LoadRecentTestPlans();
 
-            DataContext = new TestPlanModel
+            // ✅ Create and store the model
+            testPlanModel = new TestPlanModel
             {
                 PlanVerdict = OpenTap.Verdict.Inconclusive
             };
+
+            // ✅ Use the same model for data binding
+            DataContext = testPlanModel;
+
+            // ✅ Subscribe to the event
+            testPlanModel.OnStatusMessage += (msg, color) =>
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    AppendMessageToRichTextBox(msg, color);
+                });
+            };
+
+            // ✅ If you're using OpenTAP
+            var listener = new StatusBoxResultListener(testPlanModel);
+            // Engine.AddResultListener(listener); // If applicable
         }
+
+
+
 
 
 
@@ -97,30 +123,33 @@ namespace FTS_OperatorGUI
 
         private bool _isRunning = false;
 
+        // Fix: Add a call to the unused method in the RunTest_Click method to utilize it.  
         private async void RunTest_Click(object sender, RoutedEventArgs e)
         {
             if (_isRunning) return;
 
             if (DataContext is TestPlanModel testPlanModel)
             {
-                // Check if the test plan is loaded
+                // Check if the test plan is loaded  
                 if (!testPlanModel.IsPlanLoaded)
                 {
-                    testPlanModel.StatusText += "❌ Error: No test plan loaded.\n";
-                    testPlanModel.TestPlanRunning = false;
+                    AppendMessageToRichTextBox("❌ Error: No test plan loaded.\n", Brushes.Red); // Utilize the unused method  
                     return;
                 }
 
                 _isRunning = true;
 
-                // Disable the button and indicate it's running
+                // Disable the button and indicate it's running  
                 PlayToggleButton.IsChecked = true;
                 PlayToggleButton.IsEnabled = false;
                 StopButton.IsEnabled = true;
 
+                // Expand all tree nodes here
+                ExpandAllNodes(PlanStepsTreeView);
+
                 await Task.Run(() => testPlanModel.RunTestPlan());
 
-                // Reset UI state after test completes
+                // Reset UI state after test completes  
                 PlayToggleButton.IsChecked = false;
                 PlayToggleButton.IsEnabled = true;
                 StopButton.IsEnabled = false;
@@ -147,6 +176,29 @@ namespace FTS_OperatorGUI
         {
             (sender as TextBox)?.ScrollToEnd();
         }
+
+        // Update Status Box
+        private void AppendMessageToRichTextBox(string message, Brush color)
+        {
+            var run = new Run(message);
+
+            if (color != null)
+                run.Foreground = color;  // only set if color explicitly passed
+
+            var paragraph = new Paragraph(run)
+            {
+                LineHeight = 8,
+                LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                Margin = new Thickness(0)
+            };
+
+            StatusBox.Document.Blocks.Add(paragraph);
+            StatusBox.ScrollToEnd();
+        }
+
+
+
+
 
         private void ExitMenu_Click(object sender, RoutedEventArgs e)
         {
@@ -234,8 +286,24 @@ namespace FTS_OperatorGUI
             LoadRecentTestPlans();
         }
 
+        private void ExpandAllNodes(ItemsControl parent)
+        {
+            foreach (object item in parent.Items)
+            {
+                if (parent.ItemContainerGenerator.ContainerFromItem(item) is TreeViewItem tvi)
+                {
+                    tvi.IsExpanded = true;
 
-      
+                    // Recursively expand child nodes
+                    if (tvi.Items.Count > 0)
+                    {
+                        ExpandAllNodes(tvi);
+                    }
+                }
+            }
+        }
+
+
 
 
 

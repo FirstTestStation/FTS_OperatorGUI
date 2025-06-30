@@ -2,6 +2,10 @@ using OpenTap;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Numerics;
+using System.Windows.Documents;
+using System.Windows.Media;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace FTS_OperatorGUI
 {
@@ -17,17 +21,19 @@ namespace FTS_OperatorGUI
 
         public override void OnTestPlanRunStart(TestPlanRun planRun)
         {
-            testPlanModel.StatusText = $"Test plan \"{planRun.TestPlanName}\" started\n";
+            testPlanModel.AppendStatusMessage($"Test plan \"{planRun.TestPlanName}\" started\n");
+
         }
 
         public override void OnTestStepRunStart(TestStepRun stepRun)
         {
-            testPlanModel.StatusText += $"Test step \"{stepRun.TestStepName}\" started\n";
+            testPlanModel.AppendStatusMessage($"Test step \"{stepRun.TestStepName}\" started\n");
+
         }
 
         public override void OnTestStepRunCompleted(TestStepRun stepRun)
         {
-            testPlanModel.StatusText += $"Test step \"{stepRun.TestStepName}\" completed with verdict: {stepRun.Verdict}.\n";
+            testPlanModel.AppendStatusMessage($"Test step \"{stepRun.TestStepName}\" completed with verdict: {stepRun.Verdict}.\n");
         }
 
         public override void OnResultPublished(Guid stepRunId, ResultTable result)
@@ -37,12 +43,20 @@ namespace FTS_OperatorGUI
 
         public override void OnTestPlanRunCompleted(TestPlanRun planRun, Stream logStream)
         {
-            testPlanModel.StatusText += "********************\n";
-            testPlanModel.StatusText += string.Format(
-                "Test plan completed with verdict={0}!\nRun duration = {1:s\\.fff} seconds.",
+            string summary = string.Format(
+                "********************\n\n Test plan completed with verdict={0}!\n\n Run duration = {1:s\\.fff} seconds.\n\n",
                 planRun.Verdict,
                 planRun.Duration);
+
+            // Use color based on verdict
+            Brush verdictColor = planRun.Verdict == Verdict.Pass ? Brushes.Green :
+            planRun.Verdict == Verdict.Fail ? Brushes.Red :
+            Brushes.Orange;
+
+            testPlanModel.AppendStatusMessage(summary, verdictColor);
         }
 
+
     }
+
 }

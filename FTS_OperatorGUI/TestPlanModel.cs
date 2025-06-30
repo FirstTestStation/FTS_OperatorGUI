@@ -12,6 +12,10 @@ using System.Diagnostics;
 using System.Collections.ObjectModel;
 using System.Windows.Media;
 using System.Timers;
+using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
+using System.Globalization;
+using System.Windows.Data;
 
 
 namespace FTS_OperatorGUI
@@ -66,8 +70,25 @@ namespace FTS_OperatorGUI
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
+    public class VerdictToBrushConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value == null)
+                return Brushes.Gray;  // Not run
 
-  
+            if (value is bool passed)
+                return passed ? Brushes.Green : Brushes.Red;
+
+            return Brushes.Gray;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
+
+
+
 
     public class TestPlanModel : INotifyPropertyChanged
     {
@@ -99,6 +120,13 @@ namespace FTS_OperatorGUI
             {
                 return !string.IsNullOrEmpty(TestPlanPath);
             }
+        }
+
+        public event Action<string, Brush> OnStatusMessage;
+
+        public void AppendStatusMessage(string message, Brush color = null)
+        {
+            OnStatusMessage?.Invoke(message, color);
         }
 
 
@@ -323,6 +351,8 @@ namespace FTS_OperatorGUI
         }
     }
 
+   
 
 
-}
+
+    }
