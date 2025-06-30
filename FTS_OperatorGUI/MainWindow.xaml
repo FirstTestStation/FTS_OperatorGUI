@@ -7,8 +7,8 @@
         xmlns:local="clr-namespace:FTS_OperatorGUI"
         mc:Ignorable="d"
         Title="Operator GUI"
-        Height="800" Width="600"
-        Background="{DynamicResource MaterialDesignPaper}"
+        Height="768" Width="1024"
+        Background="{DynamicResource MaterialDesignBackground}"
         TextElement.Foreground="{DynamicResource MaterialDesignBody}"
         TextElement.FontWeight="Bold"
         FontFamily="{DynamicResource MaterialDesignFont}">
@@ -17,114 +17,103 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
     </Window.Resources>
 
-    <Grid Margin="20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <!-- Header -->
-            <RowDefinition Height="Auto"/>
-            <!-- Plan Selection -->
-            <RowDefinition Height="Auto"/>
-            <!-- Serial Input -->
-            <RowDefinition Height="Auto"/>
-            <!-- Buttons -->
-            <RowDefinition Height="Auto"/>
-            <!-- Progress -->
-            <RowDefinition Height="Auto"/>
-            <!-- Verdict -->
-            <RowDefinition Height="Auto"/>
-            <!-- Status -->
-            <RowDefinition Height="*"/>
-            <!-- Steps -->
-        </Grid.RowDefinitions>
+    <DockPanel>
+        <!-- Top Menu Bar -->
+        <Menu DockPanel.Dock="Top">
+            <Menu.Resources>
+                <Style TargetType="MenuItem">
+                    <Setter Property="FontWeight" Value="Bold"/>
+                    <Setter Property="Foreground" Value="Black"/>
+                </Style>
+            </Menu.Resources>
 
-        <!-- Header -->
-        <!-- Row 0: Header -->
-        <DockPanel Background="Black" Grid.Row="0">
-            <Image Source="/FTS_OperatorGUI;component/FTS_logo.png" Height="50"/>
-        </DockPanel>
+            <MenuItem Header="_File">
+                <MenuItem Header="Open..." Click="OpenMenu_Click"/>
+                <Separator/>
+                <MenuItem Header="Recent Test Plans" x:Name="RecentMenu"/>
+                <Separator/>
+                <MenuItem Header="Exit" Click="ExitMenu_Click"/>
+            </MenuItem>
 
+            <MenuItem Header="_View">
+                <MenuItem Header="Light" Click="SetLightTheme_Click"/>
+                <MenuItem Header="Dark" Click="SetDarkTheme_Click"/>
+            </MenuItem>
+        </Menu>
 
-        <!-- Test Plan Selection -->
-        <Grid Grid.Row="1" Margin="0,10,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
+        <!-- Line below menu -->
+        <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource MaterialDesignBody}" />
 
-            <TextBlock Text="TestPlan:" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBox Grid.Column="1"
-                     Text="{Binding TestPlanDisplayName, Mode=OneWay}"
-                     IsReadOnly="True"
-                     Height="32"
-                     Margin="0,0,10,0"/>
-            <Button Grid.Column="2" Width="40" Height="32" Click="BrowsePlanButton_Click">
-                <materialDesign:PackIcon Kind="OpenInApp"/>
-            </Button>
-        </Grid>
+        <!-- Main Layout Grid -->
+        <Grid>
 
-        <!-- Serial Number Input -->
-        <Grid Grid.Row="2" Margin="0,10,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <!-- Row 0: Header -->
+                <RowDefinition Height="Auto" />
+                <!-- Row 1: Start/Stop -->
+                <RowDefinition Height="*" />
+                <!-- Row 2: Main Panel -->
+                <RowDefinition Height="5" />
+                <!-- Row 3: GridSplitter -->
+                <RowDefinition Height="Auto" />
+                <!-- Row 4: Status -->
+                <RowDefinition Height="Auto" />
+                <!-- Row 5: Footer -->
+            </Grid.RowDefinitions>
 
-            <TextBlock Text="Serial #" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBox Grid.Column="1"
-                     Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                     Height="32"/>
-        </Grid>
-
-        <!-- Run/Abort Buttons in Grid -->
-        <Grid Grid.Row="3" HorizontalAlignment="Center" Margin="0,20">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="40"/>
-                <!-- spacer -->
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <Button Grid.Column="0" Style="{StaticResource MaterialDesignFloatingActionButton}"
-                    Width="50" Height="50" Click="RunPlanButton_Click">
-                <materialDesign:PackIcon Kind="Play"/>
-            </Button>
-
-            <Button Grid.Column="2" Style="{StaticResource MaterialDesignFloatingActionButton}"
-                    Width="50" Height="50" Click="AbortPlanButton_Click">
-                <materialDesign:PackIcon Kind="Stop"/>
-            </Button>
-        </Grid>
-
-      
-
-        <!-- Verdict Display -->
-        <!-- Row 4: Verdict Display -->
-        <Grid Grid.Row="4" Margin="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
-                <!-- Label on the left -->
+                <!-- Column 0: Logo -->
                 <ColumnDefinition Width="*" />
-                <!-- Center spacing -->
+                <!-- Column 1: Main Content -->
                 <ColumnDefinition Width="Auto" />
-                <!-- Colored verdict box -->
+                <!-- Column 2: Verdict -->
             </Grid.ColumnDefinitions>
 
-            <!-- Left-aligned label -->
-            <TextBlock Text="Verdict:"
-               Grid.Column="0"
-               FontSize="16"
-               FontWeight="Bold"
-               VerticalAlignment="Center"
-               Margin="0,0,10,0" />
+            <!-- Row 0: Logo -->
+            <Border Grid.Row="0" Grid.Column="0" Width="200" Height="100" Background="CadetBlue" Margin="10" CornerRadius="8" BorderBrush="Gray" BorderThickness="1">
+                <Image Source="pack://application:,,,/logo.png" Width="200" Height="50" Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Border>
 
-            <!-- Centered verdict box -->
-            <Border Grid.Column="1"
-            HorizontalAlignment="Center"
-            CornerRadius="5"
-            Padding="15,5"
-            Width="150"
-            VerticalAlignment="Center">
+            <!-- Row 0: Header and Settings -->
+            <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Vertical" VerticalAlignment="Top" Margin="20,0,0,0">
+                <!-- Test Plan TextBox -->
+                <TextBox Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                         materialDesign:HintAssist.Hint="Test Plan"
+                         IsReadOnly="True"
+                         Text="{Binding TestPlanDisplayName, Mode=OneWay}"
+                         ToolTip="{Binding TestPlanPath}"
+                         Foreground="{DynamicResource MaterialDesignBody}"
+                         Background="Transparent"
+                         materialDesign:HintAssist.HelperText="Select Test Plan To run"
+                         materialDesign:TextFieldAssist.HasClearButton="True"
+                         materialDesign:TextFieldAssist.TrailingIcon="{x:Static materialDesign:PackIconKind.Usb}"
+                         materialDesign:TextFieldAssist.DecorationVisibility="Visible"
+                         Width="230"
+                         VerticalAlignment="Top"
+                         BorderThickness="0"
+                         Margin="0,0,0,5"/>
+
+                <!-- Settings TextBox -->
+                <TextBox Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                         materialDesign:HintAssist.Hint="Settings"
+                         IsReadOnly="True"
+                         Text="{Binding SettingUsed, Mode=OneWay}"
+                         ToolTip="{Binding SettingUsedPath}"
+                         Foreground="{DynamicResource MaterialDesignBody}"
+                         Background="Transparent"
+                         materialDesign:HintAssist.HelperText="Select Hardware Settings to be used"
+                         materialDesign:TextFieldAssist.HasClearButton="True"
+                         materialDesign:TextFieldAssist.TrailingIcon="{x:Static materialDesign:PackIconKind.Usb}"
+                         materialDesign:TextFieldAssist.DecorationVisibility="Visible"
+                         Width="230"
+                         BorderThickness="0"
+                         Margin="0,20,0,10"/>
+            </StackPanel>
+
+            <!-- Row 0: PASS / FAIL Verdict -->
+            <Border Grid.Row="0" Grid.Column="2" Margin="10" Width="200" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource MaterialDesignBody}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="LightGray"/>
@@ -146,89 +135,298 @@
                 </Border.Style>
 
                 <TextBlock Text="{Binding PlanVerdict}"
-                   Foreground="White"
-                   FontSize="20"
-                   FontWeight="Bold"
-                   HorizontalAlignment="Center"
-                   TextAlignment="Center"/>
-            </Border>
-        </Grid>
-
-        <!-- Status Box -->
-        <StackPanel Grid.Row="6" Margin="0,10">
-            <TextBlock Text="Status" Margin="0,0,0,5"/>
-            <TextBox Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}"
-                     IsReadOnly="True"
-                     TextWrapping="Wrap"
-                     VerticalScrollBarVisibility="Auto"
-                     Height="100"
-                     TextChanged="StatusBox_TextChanged"/>
-        </StackPanel>
-
-        <!-- Put this in Grid.Row="7" -->
-        <Border Grid.Row="7" 
-        BorderBrush="Black" 
-        BorderThickness="1" 
-        Background="White" 
-        Margin="10" 
-        SnapsToDevicePixels="True">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-
-                <TreeView ItemsSource="{Binding PlanSteps}">
-                    <TreeView.Resources>
-
-                        <!-- Remove expand arrows but keep indentation -->
-                        <Style TargetType="TreeViewItem">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="TreeViewItem">
-                                        <StackPanel>
-                                            <ContentPresenter ContentSource="Header" />
-                                            <ItemsPresenter Margin="20,0,0,0" />
-                                        </StackPanel>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-
-                        <!-- Template with aligned step number + name + type -->
-                        <HierarchicalDataTemplate DataType="{x:Type local:StepInfo}" ItemsSource="{Binding Children}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="60" />
-                                    <!-- StepNumber column -->
-                                    <ColumnDefinition Width="*" />
-                                    <!-- Name column -->
-                                    <ColumnDefinition Width="Auto" />
-                                    <!-- Type column -->
-                                </Grid.ColumnDefinitions>
-
-                                <!-- Column 0: step number -->
-                                <TextBlock Grid.Column="0"
-                           Text="{Binding StepNumber}"
+                           FontSize="28"
                            FontWeight="Bold"
-                           HorizontalAlignment="Right"
-                           Margin="0,0,5,0" />
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Foreground="White"
+                           Padding="20,10"/>
+            </Border>
 
-                                <!-- Column 1: step name -->
-                                <TextBlock Grid.Column="1"
-                           Text="{Binding Name}"
-                           FontWeight="Bold" />
+            <!-- Row 1: Start/Stop + Test Time -->
+            <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="10" Padding="10"
+                    Background="{DynamicResource MaterialDesignPaper}"
+                    BorderBrush="{DynamicResource MaterialDesignBody}"
+                    BorderThickness="1"
+                    CornerRadius="8">
 
-                                <!-- Column 2: step type -->
-                                <TextBlock Grid.Column="2"
-                           Text="{Binding StepType}"
-                           Foreground="Gray"
-                           Margin="10,0,0,0" />
-                            </Grid>
-                        </HierarchicalDataTemplate>
-                    </TreeView.Resources>
-                </TreeView>
+                <Grid Margin="0,0,0,5" HorizontalAlignment="Stretch">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="10"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="300"/>
+                    </Grid.ColumnDefinitions>
 
-            </ScrollViewer>
-        </Border>
+                    <!-- Serial Number -->
+                    <TextBox Grid.Column="0"
+                             Style="{StaticResource MaterialDesignFloatingHintTextBox}"
+                             materialDesign:HintAssist.Hint="Serial Number"
+                             materialDesign:HintAssist.HelperText="Enter or Scan the DUT serial number before pressing Start"
+                             materialDesign:TextFieldAssist.HasClearButton="True"
+                             materialDesign:TextFieldAssist.TrailingIcon="{x:Static materialDesign:PackIconKind.Usb}"
+                             materialDesign:TextFieldAssist.DecorationVisibility="Visible"
+                             Width="230"
+                             VerticalAlignment="Top"
+                             Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <!-- Start Button -->
+                    <ToggleButton x:Name="PlayToggleButton"
+                                     Grid.Column="2"
+              Content="Start"
+              Width="80"
+              Height="50"
+              Style="{StaticResource PlayToggleButton}"
+              IsChecked="{Binding TestPlanRunning, Mode=TwoWay}"
+              Click="RunTest_Click" />
+
+                    <!-- Stop Button -->
+                    <Button x:Name="StopButton"
+        Grid.Column="4"
+        Style="{StaticResource StopButton}"
+        Content="Stop"
+        Width="80"
+        Height="50"
+        IsEnabled="True"
+        Click="AbortTest_Click" />
+
+
+                    <!-- Test Time -->
+                    <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TestTime, StringFormat='Test Time: {0}'}"
+                                   Foreground="{DynamicResource MaterialDesignBody}"
+                                   HorizontalAlignment="Left"/>
+                        <TextBlock Text=" (mm:ss:fff)"
+                                   FontStyle="Italic"
+                                   Margin="5,0,0,0"
+                                   Width="100"
+                                   ToolTip="Format: minutes:seconds"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Row 2: Main Panel (Themed Table Layout) -->
+            <Border Grid.Row="2"
+                    Grid.ColumnSpan="3"
+                    BorderBrush="{DynamicResource MaterialDesignOutline}"
+                    BorderThickness="1"
+                    Background="{DynamicResource MaterialDesignPaper}"
+                    Margin="10"
+                    SnapsToDevicePixels="True"
+                    HorizontalAlignment="Stretch"
+                    MinHeight="150">
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <!-- Header row -->
+                        <RowDefinition Height="*" />
+                        <!-- TreeView row -->
+                    </Grid.RowDefinitions>
+
+                    <!-- Header row -->
+                    <Grid Grid.Row="0" Background="{DynamicResource  MaterialDesignDarkBackground}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="60" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Step # -->
+                        <Border Grid.Column="0"
+                                BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                BorderThickness="1"
+                                Margin="2"
+                                VerticalAlignment="Center"
+                                Background="{x:Null}">
+                            <TextBlock Text="Step #"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                       HorizontalAlignment="Center"
+                                       Padding="4"/>
+                        </Border>
+
+                        <!-- Name -->
+                        <Border Grid.Column="1"
+                                BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                BorderThickness="1"
+                                Margin="2"
+                                VerticalAlignment="Center"
+                                Background="{x:Null}">
+                            <TextBlock Text="Name"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                       Padding="4"/>
+                        </Border>
+
+                        <!-- Type -->
+                        <Border Grid.Column="2"
+                                BorderBrush="{DynamicResource MaterialDesignDivider}"
+                                BorderThickness="1"
+                                Margin="2"
+                                VerticalAlignment="Center"
+                                Background="{x:Null}">
+                            <TextBlock Text="Type"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                       Padding="4"/>
+                        </Border>
+                    </Grid>
+
+                    <!-- TreeView -->
+                    <Border Grid.Row="1"
+                            BorderBrush="{DynamicResource MaterialDesignDivider}"
+                            BorderThickness="1"
+                            Background="{DynamicResource MaterialDesignPaper}"
+                            CornerRadius="2"
+                            Margin="0"
+                            Padding="4">
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Stretch">
+
+                            <TreeView ItemsSource="{Binding PlanSteps}"
+                                      AlternationCount="2"
+                                      HorizontalAlignment="Stretch"
+                                      MinWidth="300">
+
+                                <TreeView.Resources>
+                                    <!-- Alternating row colors using themed backgrounds -->
+                                    <Style TargetType="TreeViewItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Background" Value="{DynamicResource MaterialDesignPaper}" />
+                                        <Style.Triggers>
+                                            <Trigger Property="ItemsControl.AlternationIndex" Value="0">
+                                                <Setter Property="Background" Value="{DynamicResource MaterialDesignPaper}" />
+                                            </Trigger>
+                                            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                                <Setter Property="Background" Value="{DynamicResource MaterialDesignCardBackground}" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+
+                                    <!-- Hierarchical layout: Step #, Name, Type -->
+                                    <HierarchicalDataTemplate DataType="{x:Type local:StepInfo}"
+                                                              ItemsSource="{Binding Children}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="60" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Grid.Column="0"
+                                                       Foreground="{DynamicResource MaterialDesignBodyLight}"
+                                                       Text="{Binding StepNumber}"
+                                                       FontWeight="Bold"
+                                                       HorizontalAlignment="Left"
+                                                       Margin="0,0,5,0" />
+                                            <TextBlock Grid.Column="1"
+                                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                                       Text="{Binding Name}"
+                                                       FontWeight="Bold" />
+                                            <TextBlock Grid.Column="2"
+                                                       Foreground="{DynamicResource MaterialDesignBody}"
+                                                       Text="{Binding StepType}"
+                                                       Margin="20,0,0,0" />
+                                        </Grid>
+                                    </HierarchicalDataTemplate>
+
+                                </TreeView.Resources>
+                            </TreeView>
+                        </ScrollViewer>
+                    </Border>
+
+                </Grid>
+            </Border>
+
+            <!-- Row 3: GridSplitter -->
+            <GridSplitter Grid.Row="3"
+                          Grid.ColumnSpan="3"
+                          Height="2"
+                          Background="{DynamicResource MaterialDesignDivider}"
+                          Foreground="{DynamicResource MaterialDesignBody}"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Center"
+                          ShowsPreview="True" />
+
+            <!-- Row 4: Status -->
+            <Grid Grid.Row="4" Margin="10" Grid.ColumnSpan="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <!-- Label -->
+                <TextBlock Grid.Row="0"
+               Text="Status:"
+               FontSize="16"
+               FontWeight="SemiBold"
+               Foreground="{DynamicResource MaterialDesignBody}"
+               Margin="0,0,1,0"
+               VerticalAlignment="Top" />
+
+                <!-- StatusBox with border -->
+                <Border Grid.Row="1"
+            BorderBrush="{DynamicResource MaterialDesignDivider}"
+            BorderThickness="1"
+            CornerRadius="4"
+            Background="{DynamicResource MaterialDesignPaper}"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Padding="4" 
+            MinHeight="100" MaxHeight="105">
+                   
+          
+                    <TextBox Name="StatusBox"
+                 Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}"
+                 IsReadOnly="True"
+                 TextWrapping="Wrap"
+                 AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Disabled"
+                 HorizontalAlignment="Stretch"
+                 VerticalAlignment="Stretch"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 TextChanged="StatusBox_TextChanged" />
+                </Border>
+            </Grid>
 
 
 
-    </Grid>
+            <!-- Row 5: Footer -->
+            <Border Grid.Row="5"
+                    Grid.ColumnSpan="3"
+                    Background="{DynamicResource MaterialDesignPaper}"
+                    BorderBrush="LightGray"
+                    BorderThickness="1,1,1,0">
+                <DockPanel Margin="5,0">
+                    <!-- Left side: App info -->
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="FTS Operator GUI v1.0"
+                               VerticalAlignment="Center"
+                               Foreground="Gray"
+                               FontSize="12"
+                               Padding="5,2" />
+
+                    <!-- Right side: Dynamic status -->
+                    <TextBlock DockPanel.Dock="Right"
+                               Text="{Binding StatusMessage}" 
+                               VerticalAlignment="Center"
+                               Foreground="Gray"
+                               FontSize="12"
+                               Padding="5,2" />
+                </DockPanel>
+            </Border>
+
+        </Grid>
+    </DockPanel>
 </Window>
