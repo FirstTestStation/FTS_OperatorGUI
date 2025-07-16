@@ -11,17 +11,23 @@
                                              SecondaryColor="Blue" />
                 <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign2.Defaults.xaml" />
                 <ResourceDictionary Source="ButtonStyles.xaml"/>
+                <ResourceDictionary Source="DarkTheme.xaml"/>
+                <ResourceDictionary Source="LightTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
             <!-- Optional: set default font for all text elements -->
             <Style TargetType="{x:Type TextBlock}">
-                <Setter Property="FontFamily" Value="Consolas"/>
-                <Setter Property="FontSize" Value="15"/>
-                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="FontFamily" Value="Calibri"/>
+                <Setter Property="FontSize" Value="14"/>
             </Style>
-           
+         
+
         </ResourceDictionary>
     </Application.Resources>
 </Application>
+
+
+
 
 
 

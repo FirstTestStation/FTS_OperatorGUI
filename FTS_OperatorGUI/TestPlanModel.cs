@@ -16,59 +16,50 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Globalization;
 using System.Windows.Data;
+using System.Net.Quic;
+using OpenTap.Diagnostic;
+using static System.Collections.Specialized.BitVector32;
 
 
 namespace FTS_OperatorGUI
 {
-
-    public class StepInfo : INotifyPropertyChanged
+    public static class AppSettings
     {
-        private bool? passed = null;  // nullable bool: null = not run, true = pass, false = fail
-        public bool? Passed
-        {
-            get => passed;
-            set
-            {
-                if (passed != value)
-                {
-                    passed = value;
-                    RaisePropertyChanged(nameof(Passed));
-                    RaisePropertyChanged(nameof(IconSymbol));
-                    RaisePropertyChanged(nameof(IconColor));
-                }
-            }
-        }
-
-    
-
-        public string IconSymbol
-        {
-            get
-            {
-                if (Passed == null) return "☐";   // empty square box for not run
-                return Passed.Value ? "✔" : "✘";  // checkmark or cross
-            }
-        }
-
-        public Brush IconColor
-        {
-            get
-            {
-                if (Passed == null) return Brushes.Gray;      // gray for not run
-                return Passed.Value ? Brushes.Green : Brushes.Red;
-            }
-        }
-
-        public int StepNumber { get; set; }
-        public string Name { get; set; }
-        public string StepType { get; set; }
-        public ObservableCollection<StepInfo> Children { get; set; } = new ObservableCollection<StepInfo>();
-
-
-        public event PropertyChangedEventHandler PropertyChanged;
-        private void RaisePropertyChanged(string propertyName) =>
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        public static bool EnableDebugLog { get; set; } = false;
     }
+
+    public enum MessageType
+    {
+        Info,
+        Debug,
+        Warning,
+        Error,
+        Pass,
+        Fail
+    }
+
+    public class StatusMessage
+    {
+        public string Text { get; set; }
+        public MessageType Type { get; set; }
+        public Brush Color { get; set; }
+
+        public StatusMessage(string text, MessageType type)
+        {
+            Text = text;
+            Type = type;
+            Color = type switch
+            {
+                MessageType.Info => Brushes.CornflowerBlue,
+                MessageType.Debug => Brushes.Gray,
+                MessageType.Warning => Brushes.Orange,
+                MessageType.Error => Brushes.Red,
+                _ => Brushes.Black
+            };
+        }
+    }
+
+
 
     public class VerdictToBrushConverter : IValueConverter
     {
@@ -87,18 +78,33 @@ namespace FTS_OperatorGUI
             => throw new NotImplementedException();
     }
 
-
-
-
+ 
     public class TestPlanModel : INotifyPropertyChanged
     {
 
         public ObservableCollection<StepInfo> PlanSteps { get; } = new ObservableCollection<StepInfo>();
+        public ObservableCollection<StatusMessage> AllMessages { get; set; } = new();
+        public ObservableCollection<StatusMessage> FilteredMessages { get; } = new();
+
+
         private DispatcherTimer _timer;           // <-- Needed
         private DateTime _testStartTime;          // <-- Needed
+        public Action<string, Brush> MessageBus { get; set; }
+
 
         private string _testTime = "00:00:000";
 
+        public ObservableCollection<StatusFilter> StatusFilters { get; }
+      = new ObservableCollection<StatusFilter>
+  {
+        new StatusFilter { Emoji = "✅", Label = "Pass", Count = 0, IsChecked = true },
+        new StatusFilter { Emoji = "❌", Label = "Fail", Count = 0, IsChecked = true },
+        new StatusFilter { Emoji = "🐞", Label = "Debug", Count = 0, IsChecked = false },
+        new StatusFilter { Emoji = "ℹ️", Label = "Info", Count = 0, IsChecked = false },
+        new StatusFilter { Emoji = "⚠️", Label = "Warning", Count = 0, IsChecked = true },
+        new StatusFilter { Emoji = "🛑", Label = "Error", Count = 0, IsChecked = true }
+
+  };
 
 
         private string statusText;
@@ -121,13 +127,53 @@ namespace FTS_OperatorGUI
                 return !string.IsNullOrEmpty(TestPlanPath);
             }
         }
-
-        public event Action<string, Brush> OnStatusMessage;
-
-        public void AppendStatusMessage(string message, Brush color = null)
+        public void UpdateFilteredMessages()
         {
-            OnStatusMessage?.Invoke(message, color);
+            var filtered = AllMessages
+                .Where(m => StatusFilters.Any(f => f.Label == m.Type.ToString() && f.IsChecked))
+                .ToList();
+
+            FilteredMessages.Clear();
+            foreach (var msg in filtered)
+                FilteredMessages.Add(msg);
         }
+
+        private TestPlan _loadedTestPlan;
+        public TestPlan LoadedTestPlan
+        {
+            get => _loadedTestPlan;
+            set
+            {
+                if (_loadedTestPlan != value)
+                {
+                    _loadedTestPlan = value;
+                    RaisePropertyChanged(nameof(LoadedTestPlan));
+                    RaisePropertyChanged(nameof(IsPlanLoaded));
+                }
+            }
+        }
+
+
+
+        // Call UpdateFilteredMessages when filters change
+        public void Initialize()
+        {
+            foreach (var filter in StatusFilters)
+            {
+                filter.PropertyChanged += (s, e) =>
+                {
+                    if (e.PropertyName == nameof(StatusFilter.IsChecked))
+                        UpdateFilteredMessages();
+                };
+            }
+        }
+
+        public void AppendStatusMessage(string message, MessageType type = MessageType.Info)
+        {
+            var msg = new StatusMessage(message, type);
+            AllMessages.Add(msg);
+        }
+
 
 
         public string TestPlanDisplayName =>
@@ -167,6 +213,8 @@ namespace FTS_OperatorGUI
                 RaisePropertyChanged(nameof(PlanVerdict));
             }
         }
+
+
         private bool _testPlanRunning = false;
 
         public bool TestPlanRunning
@@ -231,61 +279,125 @@ namespace FTS_OperatorGUI
 
         private CancellationTokenSource source;
 
-        public void RunTestPlan()
+
+
+        public void RunTestPlan(IEnumerable<ResultListener> listeners, Action onComplete = null)
         {
             Task.Run(async () =>
             {
-                SessionLogs.Initialize("OperatorGUI.txt");
+   
+
+                SessionLogs.Initialize("SessionLogs/OperatorGUI.txt");
+                OpenTap.TraceSource tapTrace = OpenTap.Log.CreateSource("TestResult");
+                tapTrace.TraceEvent(LogEventType.Information, 0, "OpenTAP TraceSource is working!");
+
 
                 try
                 {
-                    await PluginManager.SearchAsync();
+                    await PluginManager.SearchAsync().ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"Plugin search failed: {ex.Message}");
-                    throw new InvalidOperationException("Simulated plugin discovery failure", ex);
+                    if (AppSettings.EnableDebugLog)
+                        Debug.WriteLine($"Plugin search failed: {ex.Message}");
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        StatusText = "Plugin discovery failed.";
+                        TestPlanRunning = false;
+                    });
+                    return;
                 }
 
-                TestPlan testPlan = null;
+                TestPlan testPlan;
                 try
                 {
-                    Debug.WriteLine($"TestPlanPath: {TestPlanPath}");
+                    if (AppSettings.EnableDebugLog)
+                        Debug.WriteLine($"TestPlanPath: {TestPlanPath}");
                     testPlan = TestPlan.Load(TestPlanPath);
                 }
                 catch (OpenTap.TestPlan.PlanLoadException ex)
                 {
-                    StatusText = $"Failed to load test plan: {ex.Message}";
-                    Debug.WriteLine(ex.ToString());
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        StatusText = $"Failed to load test plan: {ex.Message}";
+                        TestPlanRunning = false;
+                    });
+                    if (AppSettings.EnableDebugLog)
+                        if (AppSettings.EnableDebugLog)
+                            Debug.WriteLine(ex.ToString());
                     return;
                 }
 
-                PlanVerdict = Verdict.Inconclusive;
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    PlanVerdict = Verdict.Inconclusive;
+                    TestPlanRunning = true;
+                });
 
-                // Create the listener with the current steps
-                var stepResultListener = new StepResultListener(this);
+                source = new CancellationTokenSource();
 
-                var resultListeners = new List<ResultListener>
-        {
-            new StatusBoxResultListener(this),
-            stepResultListener  // <-- add your custom listener here
-        };
+                foreach (var listener in listeners)
+                {
+                    if (listener is ILogListener logListener)
+                        OpenTap.Log.AddListener(logListener);
+                }
 
                 var metaData = new List<ResultParameter>
         {
-            new ResultParameter("", "SN", SerialNumber, metadata: new MetaDataAttribute(false, "SN"))
+            new ResultParameter("", "SN", SerialNumber, new MetaDataAttribute(false, "SN"))
         };
 
-                source = new CancellationTokenSource();
-                TestPlanRunning = true;
+                try
+                {
+                    TestPlanRun run = await testPlan.ExecuteAsync(listeners, metaData, null, source.Token)
+                                                    .ConfigureAwait(false);
 
-                TestPlanRun run = await testPlan.ExecuteAsync(resultListeners, metaData, null, source.Token);
-                PlanVerdict = run.Verdict;
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        PlanVerdict = run.Verdict;
+                    });
+                }
+                catch (Exception ex)
+                {
+                    if (AppSettings.EnableDebugLog)
+                        Debug.WriteLine($"Test plan execution failed: {ex.Message}");
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        StatusText = "Test plan execution error.";
+                    });
+                }
+                finally
+                {
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        TestPlanRunning = false;
+                        onComplete?.Invoke(); // ✅ Notify the UI that we're done
 
-                TestPlanRunning = false;
+                        TimeSpan duration = DateTime.Now - _testStartTime; // <-- This is total time
+                        string verdictText = PlanVerdict.ToString().ToUpper();
+                        string summary = $"✅ Test completed in {duration.TotalSeconds:F3} seconds. Status is {verdictText}.";
+                        // ✅ Set color based on verdict
+                        Brush verdictBrush = verdictText switch
+                        {
+                            "PASS" => Brushes.Green,
+                            "FAIL" => Brushes.Red,
+                            "ABORTED" => Brushes.Orange,
+                            _ => Brushes.Black
+                        };
+
+                        // ✅ Send message + color to MainWindow
+                        MessageBus?.Invoke(summary, verdictBrush);
+                    });
+
+                    // ✅ Cleanup: Remove log listeners
+                    foreach (var listener in listeners)
+                    {
+                        if (listener is ILogListener logListener)
+                            OpenTap.Log.RemoveListener(logListener);
+                    }
+                }
             });
         }
-
 
 
 
@@ -321,7 +433,8 @@ namespace FTS_OperatorGUI
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"Failed to load steps: {ex.Message}");
+                if (AppSettings.EnableDebugLog)
+                    Debug.WriteLine($"Failed to load steps: {ex.Message}");
             }
         }
 
@@ -349,10 +462,33 @@ namespace FTS_OperatorGUI
 
             return stepInfo;
         }
+
+
+        public void LoadPreviousLogMessages()
+        {
+            // Replace the problematic line with the following code:  
+            string logFilePath = Path.Combine(SessionLogs.GetSessionLogFilePath(), "OperatorGUI.txt");
+
+            if (File.Exists(logFilePath))
+            {
+                var lines = File.ReadAllLines(logFilePath);
+                foreach (var line in lines)
+                {
+                    // Filter or classify log level (optional)
+                    var type = MessageType.Info;
+                    if (line.Contains("Error")) type = MessageType.Error;
+                    else if (line.Contains("Warning")) type = MessageType.Warning;
+                    else if (line.Contains("Debug")) type = MessageType.Debug;
+
+                    AppendStatusMessage(line, type); // Adds to AllMessages and refreshes the StatusBox
+                }
+            }
+        }
+
+
+
+
+
+
     }
-
-   
-
-
-
-    }
+}

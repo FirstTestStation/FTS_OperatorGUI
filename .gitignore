@@ -1,11 +1,7 @@
 # Ignore Visual Studio temporary files, build results, and
 # user-specific files
-/.vscode
-/.vs
+.vs/
 FTS_OperatorGUI/obj
 FTS_OperatorGUI/bin
 *.json
 
-
-# Include .TapPackage files in the ReleasePackages directory
-!bin/Release/*.TapPackage

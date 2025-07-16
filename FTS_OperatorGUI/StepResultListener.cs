@@ -46,7 +46,8 @@ namespace FTS_OperatorGUI
             }
             else
             {
-                Debug.WriteLine($"⚠️ Step '{stepRun.TestStepName}' not found in step lookup.");
+                if (AppSettings.EnableDebugLog)
+                    Debug.WriteLine($"⚠️ Step '{stepRun.TestStepName}' not found in step lookup.");
             }
         }
 
@@ -62,16 +63,12 @@ namespace FTS_OperatorGUI
                 {
                     var value = firstColumn.Data.Cast<object>().FirstOrDefault();
                     string formatted = value?.ToString();
-
-                    // Application.Current.Dispatcher.Invoke(() =>
-                    // {
-                    //     stepInfo.Measurement = formatted ?? "(No Value)";
-                    // });
                 }
             }
             else
             {
-                Debug.WriteLine($"⚠️ Result for unknown step: {result.Name}");
+                if (AppSettings.EnableDebugLog)
+                    Debug.WriteLine($"⚠️ Result for unknown step: {result.Name}");
             }
         }
     }

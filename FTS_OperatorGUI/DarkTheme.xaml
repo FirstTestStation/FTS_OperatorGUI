@@ -1,0 +1,10 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <SolidColorBrush x:Key="MenuItemForegroundBrush" Color="White" />
+    <SolidColorBrush x:Key="MenuItemBackgroundBrush" Color="#FF2D2D30" />
+    <SolidColorBrush x:Key="MenuItemHighlightBrush" Color="#FF3E3E42" />
+
+</ResourceDictionary>
+

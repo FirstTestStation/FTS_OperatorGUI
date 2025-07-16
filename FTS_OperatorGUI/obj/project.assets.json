@@ -2,6 +2,22 @@
   "version": 3,
   "targets": {
     "net8.0-windows7.0": {
+      "AvalonEdit/6.3.1.120": {
+        "type": "package",
+        "compile": {
+          "lib/net8.0-windows7.0/ICSharpCode.AvalonEdit.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net8.0-windows7.0/ICSharpCode.AvalonEdit.dll": {
+            "related": ".xml"
+          }
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App"
+        ]
+      },
       "ControlzEx/4.3.0": {
         "type": "package",
         "dependencies": {
@@ -22,69 +38,30 @@
           "Microsoft.WindowsDesktop.App.WPF"
         ]
       },
-      "Dirkster.AvalonDock/4.72.1": {
+      "Emoji.Wpf/0.3.4": {
         "type": "package",
+        "dependencies": {
+          "JeremyAnsel.HLSL.Targets": "1.0.13",
+          "Stfu": "0.1.1"
+        },
         "compile": {
-          "lib/net5.0-windows7.0/AvalonDock.dll": {}
+          "lib/netcoreapp3.1/Emoji.Wpf.dll": {},
+          "lib/netcoreapp3.1/Typography.GlyphLayout.dll": {},
+          "lib/netcoreapp3.1/Typography.OpenFont.dll": {}
         },
         "runtime": {
-          "lib/net5.0-windows7.0/AvalonDock.dll": {}
+          "lib/netcoreapp3.1/Emoji.Wpf.dll": {},
+          "lib/netcoreapp3.1/Typography.GlyphLayout.dll": {},
+          "lib/netcoreapp3.1/Typography.OpenFont.dll": {}
         },
         "frameworkReferences": [
           "Microsoft.WindowsDesktop.App.WPF"
-        ],
-        "resource": {
-          "lib/net5.0-windows7.0/ca-ES/AvalonDock.resources.dll": {
-            "locale": "ca-ES"
-          },
-          "lib/net5.0-windows7.0/cs-CZ/AvalonDock.resources.dll": {
-            "locale": "cs-CZ"
-          },
-          "lib/net5.0-windows7.0/de/AvalonDock.resources.dll": {
-            "locale": "de"
-          },
-          "lib/net5.0-windows7.0/es/AvalonDock.resources.dll": {
-            "locale": "es"
-          },
-          "lib/net5.0-windows7.0/fr/AvalonDock.resources.dll": {
-            "locale": "fr"
-          },
-          "lib/net5.0-windows7.0/hu/AvalonDock.resources.dll": {
-            "locale": "hu"
-          },
-          "lib/net5.0-windows7.0/it/AvalonDock.resources.dll": {
-            "locale": "it"
-          },
-          "lib/net5.0-windows7.0/ja/AvalonDock.resources.dll": {
-            "locale": "ja"
-          },
-          "lib/net5.0-windows7.0/ko/AvalonDock.resources.dll": {
-            "locale": "ko"
-          },
-          "lib/net5.0-windows7.0/nl-BE/AvalonDock.resources.dll": {
-            "locale": "nl-BE"
-          },
-          "lib/net5.0-windows7.0/pl/AvalonDock.resources.dll": {
-            "locale": "pl"
-          },
-          "lib/net5.0-windows7.0/pt/AvalonDock.resources.dll": {
-            "locale": "pt"
-          },
-          "lib/net5.0-windows7.0/ro/AvalonDock.resources.dll": {
-            "locale": "ro"
-          },
-          "lib/net5.0-windows7.0/ru/AvalonDock.resources.dll": {
-            "locale": "ru"
-          },
-          "lib/net5.0-windows7.0/sv/AvalonDock.resources.dll": {
-            "locale": "sv"
-          },
-          "lib/net5.0-windows7.0/zh-Hans/AvalonDock.resources.dll": {
-            "locale": "zh-Hans"
-          },
-          "lib/net5.0-windows7.0/zh-Hant/AvalonDock.resources.dll": {
-            "locale": "zh-Hant"
-          }
+        ]
+      },
+      "JeremyAnsel.HLSL.Targets/1.0.13": {
+        "type": "package",
+        "build": {
+          "build/_._": {}
         }
       },
       "MahApps.Metro/2.0.0": {
@@ -190,6 +167,18 @@
           "build/OpenTap.targets": {}
         }
       },
+      "Stfu/0.1.1": {
+        "type": "package",
+        "compile": {
+          "lib/netcoreapp3.1/Stfu.dll": {}
+        },
+        "runtime": {
+          "lib/netcoreapp3.1/Stfu.dll": {}
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App.WPF"
+        ]
+      },
       "System.Text.Json/4.7.2": {
         "type": "package",
         "compile": {
@@ -206,6 +195,25 @@
     }
   },
   "libraries": {
+    "AvalonEdit/6.3.1.120": {
+      "sha512": "6ASBKPzAg64BLDlFOJo4Ypr1sA/6hB5+TfHLJaZYUSTE0jgxvKlVqKeo/ISTG9qEMxu604qUu6BGugmJkfdrNw==",
+      "type": "package",
+      "path": "avalonedit/6.3.1.120",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "PackageReadme.md",
+        "avalonedit.6.3.1.120.nupkg.sha512",
+        "avalonedit.nuspec",
+        "images/AvalonEditNuGetPackageIcon.png",
+        "lib/net462/ICSharpCode.AvalonEdit.dll",
+        "lib/net462/ICSharpCode.AvalonEdit.xml",
+        "lib/net6.0-windows7.0/ICSharpCode.AvalonEdit.dll",
+        "lib/net6.0-windows7.0/ICSharpCode.AvalonEdit.xml",
+        "lib/net8.0-windows7.0/ICSharpCode.AvalonEdit.dll",
+        "lib/net8.0-windows7.0/ICSharpCode.AvalonEdit.xml"
+      ]
+    },
     "ControlzEx/4.3.0": {
       "sha512": "I7PKmQNIMO9+s4s50WXOApotnyEKL9G8vvYrZY7CLe7nufXwRSv+vWPrd4BYwZDQiWHbBwnXsC8zUPgPnEWr6g==",
       "type": "package",
@@ -230,70 +238,51 @@
         "logo-mini.png"
       ]
     },
-    "Dirkster.AvalonDock/4.72.1": {
-      "sha512": "m5J03HVntDM3eu7GyzLWlNdr2c2TTBAoD33Pq1yCID7vEtk13VVngtlmegp67WUvpL5JUC8G2xU8n+ThZKKz0Q==",
+    "Emoji.Wpf/0.3.4": {
+      "sha512": "3ouEfw6Mo5Czk0TJd4BWrElB21jK9lKWqB1ZZF1DEBDRLNmOvJJbT51/ELLMIyqyn4p/mh10XC9Kmqmb1IbmnQ==",
       "type": "package",
-      "path": "dirkster.avalondock/4.72.1",
+      "path": "emoji.wpf/0.3.4",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "LICENSE",
-        "dirkster.avalondock.4.72.1.nupkg.sha512",
-        "dirkster.avalondock.nuspec",
-        "lib/net40/AvalonDock.dll",
-        "lib/net40/ca-ES/AvalonDock.resources.dll",
-        "lib/net40/cs-CZ/AvalonDock.resources.dll",
-        "lib/net40/de/AvalonDock.resources.dll",
-        "lib/net40/es/AvalonDock.resources.dll",
-        "lib/net40/fr/AvalonDock.resources.dll",
-        "lib/net40/hu/AvalonDock.resources.dll",
-        "lib/net40/it/AvalonDock.resources.dll",
-        "lib/net40/ja/AvalonDock.resources.dll",
-        "lib/net40/ko/AvalonDock.resources.dll",
-        "lib/net40/nl-BE/AvalonDock.resources.dll",
-        "lib/net40/pl/AvalonDock.resources.dll",
-        "lib/net40/pt/AvalonDock.resources.dll",
-        "lib/net40/ro/AvalonDock.resources.dll",
-        "lib/net40/ru/AvalonDock.resources.dll",
-        "lib/net40/sv/AvalonDock.resources.dll",
-        "lib/net40/zh-Hans/AvalonDock.resources.dll",
-        "lib/net40/zh-Hant/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/AvalonDock.dll",
-        "lib/net5.0-windows7.0/ca-ES/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/cs-CZ/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/de/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/es/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/fr/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/hu/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/it/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/ja/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/ko/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/nl-BE/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/pl/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/pt/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/ro/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/ru/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/sv/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/zh-Hans/AvalonDock.resources.dll",
-        "lib/net5.0-windows7.0/zh-Hant/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/AvalonDock.dll",
-        "lib/netcoreapp3.0/ca-ES/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/cs-CZ/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/de/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/es/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/fr/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/hu/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/it/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/ja/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/ko/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/nl-BE/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/pl/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/pt/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/ro/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/ru/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/sv/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/zh-Hans/AvalonDock.resources.dll",
-        "lib/netcoreapp3.0/zh-Hant/AvalonDock.resources.dll"
+        "emoji.wpf.0.3.4.nupkg.sha512",
+        "emoji.wpf.nuspec",
+        "icon.png",
+        "lib/net40/Emoji.Wpf.dll",
+        "lib/net40/Typography.GlyphLayout.dll",
+        "lib/net40/Typography.OpenFont.dll",
+        "lib/netcoreapp3.1/Emoji.Wpf.dll",
+        "lib/netcoreapp3.1/Typography.GlyphLayout.dll",
+        "lib/netcoreapp3.1/Typography.OpenFont.dll"
+      ]
+    },
+    "JeremyAnsel.HLSL.Targets/1.0.13": {
+      "sha512": "uLfE1STTM/o8G2eWEtQWMHm91nO47BIEsjXhO3c6hvsjx+bInTA7LnqI9iAWUWr58Sug+NSoNNZT83i2mWMl7g==",
+      "type": "package",
+      "path": "jeremyansel.hlsl.targets/1.0.13",
+      "hasTools": true,
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "LICENSE.txt",
+        "build/JeremyAnsel.HLSL.Targets.targets",
+        "build/JeremyAnsel.HLSL.Targets.xml",
+        "jeremyansel.hlsl.targets.1.0.13.nupkg.sha512",
+        "jeremyansel.hlsl.targets.nuspec",
+        "tools/net472/JeremyAnsel.DirectX.D3DCompiler.dll",
+        "tools/net472/JeremyAnsel.HLSL.Targets.dll",
+        "tools/net472/Microsoft.Build.Framework.dll",
+        "tools/net472/Microsoft.Build.Utilities.Core.dll",
+        "tools/net472/Microsoft.VisualStudio.Setup.Configuration.Interop.dll",
+        "tools/net472/System.Collections.Immutable.dll",
+        "tools/netstandard2.0/JeremyAnsel.DirectX.D3DCompiler.dll",
+        "tools/netstandard2.0/JeremyAnsel.HLSL.Targets.dll",
+        "tools/netstandard2.0/Microsoft.Build.Framework.dll",
+        "tools/netstandard2.0/Microsoft.Build.Utilities.Core.dll",
+        "tools/netstandard2.0/System.Collections.Immutable.dll",
+        "tools/netstandard2.0/System.Runtime.Serialization.Primitives.dll",
+        "tools/netstandard2.0/System.Threading.Thread.dll",
+        "tools/netstandard2.0/System.Threading.dll"
       ]
     },
     "MahApps.Metro/2.0.0": {
@@ -516,6 +505,19 @@
         "opentap.nuspec"
       ]
     },
+    "Stfu/0.1.1": {
+      "sha512": "wUd0joqQoZ1B/wULKx1gGTY9zxiDbsW3Y6W0G0guCTL/jRMdDBPr9FMHfkoOKB0JIYGlup3NqXrsqs8fPrCdrw==",
+      "type": "package",
+      "path": "stfu/0.1.1",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "lib/net40/Stfu.dll",
+        "lib/netcoreapp3.1/Stfu.dll",
+        "stfu.0.1.1.nupkg.sha512",
+        "stfu.nuspec"
+      ]
+    },
     "System.Text.Json/4.7.2": {
       "sha512": "TcMd95wcrubm9nHvJEQs70rC0H/8omiSGGpU4FQ/ZA1URIqD4pjmFJh2Mfv1yH1eHgJDWTi2hMDXwTET+zOOyg==",
       "type": "package",
@@ -541,7 +543,8 @@
   },
   "projectFileDependencyGroups": {
     "net8.0-windows7.0": [
-      "Dirkster.AvalonDock >= 4.72.1",
+      "AvalonEdit >= 6.3.1.120",
+      "Emoji.Wpf >= 0.3.4",
       "MaterialDesignColors >= 5.2.1",
       "MaterialDesignThemes >= 5.2.1",
       "MaterialDesignThemes.MahApps >= 5.2.1",
@@ -561,6 +564,7 @@
       "packagesPath": "C:\\Users\\Daniel\\.nuget\\packages\\",
       "outputPath": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\obj\\",
       "projectStyle": "PackageReference",
+      "crossTargeting": true,
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
@@ -574,7 +578,8 @@
       ],
       "sources": {
         "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-        "https://api.nuget.org/v3/index.json": {}
+        "https://api.nuget.org/v3/index.json": {},
+        "https://packagesource": {}
       },
       "frameworks": {
         "net8.0-windows7.0": {
@@ -592,15 +597,19 @@
         "auditLevel": "low",
         "auditMode": "direct"
       },
-      "SdkAnalysisLevel": "9.0.100"
+      "SdkAnalysisLevel": "9.0.300"
     },
     "frameworks": {
       "net8.0-windows7.0": {
         "targetAlias": "net8.0-windows",
         "dependencies": {
-          "Dirkster.AvalonDock": {
+          "AvalonEdit": {
             "target": "Package",
-            "version": "[4.72.1, )"
+            "version": "[6.3.1.120, )"
+          },
+          "Emoji.Wpf": {
+            "target": "Package",
+            "version": "[0.3.4, )"
           },
           "MaterialDesignColors": {
             "target": "Package",
@@ -638,7 +647,7 @@
             "privateAssets": "none"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.101/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.302/PortableRuntimeIdentifierGraph.json"
       }
     }
   }
