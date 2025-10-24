@@ -20,8 +20,7 @@ namespace FTS_OperatorGUI
                 {
                     _isChecked = value;
                     RaisePropertyChanged(nameof(IsChecked));
-                    if (AppSettings.EnableDebugLog)
-                      Debug.WriteLine($"✅ IsChecked changed for '{Label}' to {value}");
+
                 }
             }
         }

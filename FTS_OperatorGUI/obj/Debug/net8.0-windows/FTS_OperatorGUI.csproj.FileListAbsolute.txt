@@ -1,3 +1,4 @@
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.csproj.AssemblyReference.cache
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_OperatorGUI.exe
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_OperatorGUI.dll.config
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\FTS_OperatorGUI.deps.json
@@ -16,10 +17,8 @@ C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\De
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\Microsoft.Xaml.Behaviors.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\OpenTap.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\Stfu.dll
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.csproj.AssemblyReference.cache
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\bin\Debug\net8.0-windows\InterconnectIOBox.dll
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\ButtonStyles.baml
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\DarkTheme.baml
-C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\LightTheme.baml
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\App.baml
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\MainWindow.g.cs
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\App.g.cs
@@ -39,3 +38,7 @@ C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\De
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.pdb
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\FTS_OperatorGUI.genruntimeconfig.cache
 C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\ref\FTS_OperatorGUI.dll
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\SerialNumberControl.baml
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\SerialNumberControl.g.cs
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\PictureInstructionControl.baml
+C:\Station_de_test\Github\OpenTAP_FTS_GUI\FTS_OperatorGUI\FTS_OperatorGUI\obj\Debug\net8.0-windows\PictureInstructionControl.g.cs

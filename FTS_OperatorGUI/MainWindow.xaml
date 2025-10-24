@@ -6,23 +6,27 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:emoji="clr-namespace:Emoji.Wpf;assembly=Emoji.Wpf"
-
         xmlns:avalonedit="http://icsharpcode.net/sharpdevelop/avalonedit"
         mc:Ignorable="d"
         Title="Operator GUI"
         Height="768" Width="1024"
-        Background="{DynamicResource MaterialDesignBackground}"
-        TextElement.Foreground="{DynamicResource MaterialDesignBody}"
+        Background="{DynamicResource MaterialDesign.Brush.Background}"
+        TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         TextElement.FontWeight="Bold"
         FontFamily="{DynamicResource MaterialDesignFont}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <local:VerdictToBrushConverter x:Key="VerdictToBrushConverter" />
+        <local:ExpandCollapseGeometryConverter x:Key="ExpandCollapseGeometryConverter" />
+        <local:LevelToIndentConverter x:Key="LevelToIndentConverter" />
+       
     </Window.Resources>
 
-    <DockPanel>
-        
+    <materialDesign:DialogHost x:Name="MainDialogHost" Identifier="MaskMainWindow">
+
+        <DockPanel>
+
         <!-- Top Menu + underline line -->
         <Grid DockPanel.Dock="Top">
             <Grid.RowDefinitions>
@@ -35,7 +39,7 @@
                     <!-- Style for all MenuItems including submenus -->
                     <Style TargetType="MenuItem" BasedOn="{StaticResource MaterialDesignMenuItem}">
                         <Setter Property="FontWeight" Value="Bold" />
-                        
+
                         <!-- Triggers for submenus and hover -->
                         <Style.Triggers>
                             <Trigger Property="Role" Value="SubmenuItem">
@@ -55,14 +59,20 @@
                     <MenuItem Header="Exit" Click="ExitMenu_Click" Padding="14,0" />
                 </MenuItem>
 
+                <!-- Setting Menu -->
+                <MenuItem Header="_Settings" Padding="0" Margin="0,0,0,0" Height="25" VerticalContentAlignment="Center">
+                    <MenuItem Header="Open..." Click="OpenSettings_Click" Padding="14,0" />
+                    <MenuItem Header="Recent Settings" x:Name="RecentSettings"  Padding="14,0" />
+                </MenuItem>
+
                 <!-- View Menu -->
-                <MenuItem Header="_View" Padding="0" Margin="0,0,0,0" Height="25" VerticalContentAlignment="Center">
+                <MenuItem Header="_View" Padding="0" Margin="10,0,0,0" Height="25" VerticalContentAlignment="Center">
                     <MenuItem Header="Light" Click="SetLightTheme_Click" Padding="14,0" />
                     <MenuItem Header="Dark" Click="SetDarkTheme_Click" Padding="14,0" />
                 </MenuItem>
             </Menu>
 
-            <Border Grid.Row="1" Height="3" Background="Gray" />
+            <Border Grid.Row="1" Height="3" Background="{DynamicResource MaterialDesign.Brush.Header.Foreground}" />
         </Grid>
 
 
@@ -107,7 +117,7 @@
                          IsReadOnly="True"
                          Text="{Binding TestPlanDisplayName, Mode=OneWay}"
                          ToolTip="{Binding TestPlanPath}"
-                         Foreground="{DynamicResource MaterialDesignBody}"
+                         Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                          Background="Transparent"
                          materialDesign:HintAssist.HelperText="Select Test Plan To run"
                          materialDesign:TextFieldAssist.HasClearButton="True"
@@ -122,9 +132,9 @@
                 <TextBox Style="{StaticResource MaterialDesignFloatingHintTextBox}"
                          materialDesign:HintAssist.Hint="Settings"
                          IsReadOnly="True"
-                         Text="{Binding SettingUsed, Mode=OneWay}"
-                         ToolTip="{Binding SettingUsedPath}"
-                         Foreground="{DynamicResource MaterialDesignBody}"
+                         Text="{Binding TestSettingsDisplayName, Mode=OneWay}"
+                         ToolTip="{Binding TestSettingsPath}"
+                         Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                          Background="Transparent"
                          materialDesign:HintAssist.HelperText="Select Hardware Settings to be used"
                          materialDesign:TextFieldAssist.HasClearButton="True"
@@ -136,7 +146,7 @@
             </StackPanel>
 
             <!-- Row 0: PASS / FAIL Verdict -->
-            <Border Grid.Row="0" Grid.Column="2" Margin="10" Width="200" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource MaterialDesignBody}">
+            <Border Grid.Row="0" Grid.Column="2" Margin="10" Width="200" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource MaterialDesign.Brush.TextBox.Border}">
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Background" Value="LightGray"/>
@@ -168,14 +178,14 @@
 
             <!-- Row 1: Start/Stop + Test Time -->
             <Border Grid.Row="1" Grid.ColumnSpan="3" Margin="10" Padding="10"
-                    Background="{DynamicResource MaterialDesignPaper}"
-                    BorderBrush="{DynamicResource MaterialDesignBody}"
+                    Background="{DynamicResource MaterialDesign.Brush.Background}"
+                    BorderBrush="{DynamicResource MaterialDesign.Brush.RadioButton.Outline}"
                     BorderThickness="1"
                     CornerRadius="8">
 
                 <Grid Margin="0,0,0,5" HorizontalAlignment="Stretch">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="230"/>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="10"/>
@@ -188,15 +198,16 @@
                     <TextBox Grid.Column="0"
                              Style="{StaticResource MaterialDesignFloatingHintTextBox}"
                              materialDesign:HintAssist.Hint="Serial Number"
-                             materialDesign:HintAssist.HelperText="Enter or Scan the DUT serial number before pressing Start"
+                             materialDesign:HintAssist.HelperText="Type or Scan DUT serial number"
                              materialDesign:TextFieldAssist.HasClearButton="True"
                              materialDesign:TextFieldAssist.TrailingIcon="{x:Static materialDesign:PackIconKind.Usb}"
                              materialDesign:TextFieldAssist.DecorationVisibility="Visible"
-                             Width="230"
+                             Width="200"
                              VerticalAlignment="Top"
-                             Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}" />
+                             Text="{Binding SerialNumber, UpdateSourceTrigger=PropertyChanged}" 
+                             TextChanged="SerialBox_TextChanged" />
 
-                    <!-- Start Button -->
+                        <!-- Start Button -->
                     <ToggleButton x:Name="PlayToggleButton"
                                      Grid.Column="2"
               Content="Start"
@@ -220,7 +231,7 @@
                     <!-- Test Time -->
                     <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding TestTime, StringFormat='Test Time: {0}'}"
-                                   Foreground="{DynamicResource MaterialDesignBody}"
+                                   Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                                    FontWeight="Bold"
                                    HorizontalAlignment="Left"/>
                         <TextBlock Text=" (mm:ss:fff)"
@@ -234,136 +245,162 @@
             </Border>
 
             <!-- Row 2: Main Panel (Themed Table Layout) -->
-            <Border Grid.Row="2"
-        Grid.ColumnSpan="3"
-        BorderBrush="{DynamicResource MaterialDesignOutline}"
-        BorderThickness="1"
-        Background="{DynamicResource MaterialDesignPaper}"
-        Margin="10"
-        SnapsToDevicePixels="True"
-        HorizontalAlignment="Stretch"
-        MinHeight="150">
+            <DataGrid Grid.Row="2"
+          Grid.ColumnSpan="3"
+          ItemsSource="{Binding FlatSteps}"
+          AutoGenerateColumns="False"
+          CanUserResizeColumns="True"
+          CanUserSortColumns="False"
+          HeadersVisibility="Column"
+          GridLinesVisibility="Horizontal"
+          AlternationCount="2"
+          AlternatingRowBackground="{DynamicResource MaterialDesign.Header.Foreground}" 
+          ColumnHeaderHeight="30"
+          RowHeight="27"
+          IsReadOnly="True"
+          SelectionMode="Single"
+          SelectionUnit="FullRow"
+          EnableRowVirtualization="True"
+          EnableColumnVirtualization="True"
+          ScrollViewer.VerticalScrollBarVisibility="Auto"
+          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+          ScrollViewer.CanContentScroll="True"
+          Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
+          Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+          Margin="10"
+          SnapsToDevicePixels="True"
+          HorizontalAlignment="Stretch"
+          MinHeight="150"
+          Style="{StaticResource MaterialDesignDataGrid}">
 
-                <Grid IsSharedSizeScope="True">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <!-- Header -->
-                        <RowDefinition Height="*"/>
-                        <!-- TreeView -->
-                    </Grid.RowDefinitions>
 
-                    <!-- HEADER ROW -->
-                    <Grid Grid.Row="0"
-              Background="{DynamicResource MaterialDesignDarkBackground}"
-              SnapsToDevicePixels="True"
-              Margin="0" >
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition SharedSizeGroup="Col0" Width="100"/>
-                            <ColumnDefinition Width="2"/>
-                            <ColumnDefinition SharedSizeGroup="Col1" Width="100"/>
-                            <ColumnDefinition Width="2"/>
-                            <ColumnDefinition SharedSizeGroup="Col2" Width="425"/>
-                            <ColumnDefinition Width="2"/>
-                            <ColumnDefinition SharedSizeGroup="Col3" Width="150"/>
-                            <ColumnDefinition Width="2"/>
-                            <ColumnDefinition SharedSizeGroup="Col4" Width="100"/>
-                            <ColumnDefinition Width="2"/>
-                            <ColumnDefinition SharedSizeGroup="Col5" Width="100"/>
-                        </Grid.ColumnDefinitions>
+                <!-- Header Style -->
+                <DataGrid.Resources>
+                    <Style TargetType="DataGridColumnHeader">
+                        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.Card.Border}" />
+                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource MaterialDesignDivider}" />
+                        <Setter Property="BorderThickness" Value="0,0,0,1" />
+                    </Style>
 
-                        <Border Grid.Column="0" BorderBrush="Gray" BorderThickness="1" Background="{DynamicResource MaterialDesignPaper}" Padding="4">
-                            <TextBlock Text="Step #" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <GridSplitter Grid.Column="1" Width="5" Background="Gray" ResizeBehavior="PreviousAndNext"/>
 
-                        <Border Grid.Column="2" BorderBrush="Gray" BorderThickness="1" Background="{DynamicResource MaterialDesignPaper}" Padding="4">
-                            <TextBlock Text="Status" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <GridSplitter Grid.Column="3" Width="5" Background="Gray" ResizeBehavior="PreviousAndNext"/>
+                    <Style x:Key="CellTextStyle" TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="12"/>
+                        <Setter Property="FontFamily" Value="{materialDesign:MaterialDesignFont}"/>
+                        <Setter Property="VerticalAlignment" Value="Center"/>
+                        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+                        <Setter Property="LineHeight" Value="13"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Margin" Value="0"/>
+                    </Style>
 
-                        <Border Grid.Column="4" BorderBrush="Gray" BorderThickness="1" Background="{DynamicResource MaterialDesignPaper}" Padding="4">
-                            <TextBlock Text="Name" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        </Border>
-                        <GridSplitter Grid.Column="5" Width="5" Background="Gray" ResizeBehavior="PreviousAndNext"/>
+                </DataGrid.Resources>
 
-                        <Border Grid.Column="6" BorderBrush="Gray" BorderThickness="1" Background="{DynamicResource MaterialDesignPaper}" Padding="4">
-                            <TextBlock Text="Value" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        </Border>
-                        <GridSplitter Grid.Column="7" Width="5" Background="Gray" ResizeBehavior="PreviousAndNext"/>
+                <!-- Row Visibility Binding + Foreground Fix -->
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
 
-                        <Border Grid.Column="8" BorderBrush="Gray" BorderThickness="1" Background="{DynamicResource MaterialDesignPaper}" Padding="4">
-                            <TextBlock Text="Low Limit" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        </Border>
-                        <GridSplitter Grid.Column="9" Width="5" Background="Gray" ResizeBehavior="PreviousAndNext"/>
+                        <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.ToggleButton.Background}" />
+                        <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolToVis}}" />
+                    </Style>
 
-                        <Border Grid.Column="10" BorderBrush="Gray" BorderThickness="1" Background="{DynamicResource MaterialDesignPaper}" Padding="4">
-                            <TextBlock Text="High Limit" FontWeight="Bold" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                        </Border>
-                    </Grid>
+                </DataGrid.RowStyle>
 
-                    <!-- TREEVIEW ROW (Scrollable) -->
-                    <ScrollViewer Grid.Row="1"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Auto"
-                      CanContentScroll="True"
-                      Margin="0"
-                      Padding="0">
-                        <TreeView x:Name="PlanStepsTreeView"
-                      ItemsSource="{Binding PlanSteps}"
-                      AlternationCount="2"
-                      MinWidth="600"
-                      HorizontalAlignment="Stretch">
-                            <TreeView.Resources>
-                                <Style TargetType="TreeViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                    <Setter Property="Padding" Value="0"/>
-                                    <Setter Property="Background" Value="{DynamicResource MaterialDesignPaper}"/>
-                                    <Style.Triggers>
-                                        <Trigger Property="ItemsControl.AlternationIndex" Value="1">
-                                            <Setter Property="Background" Value="{DynamicResource MaterialDesignCardBackground}"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
 
-                                <HierarchicalDataTemplate DataType="{x:Type local:StepInfo}" ItemsSource="{Binding Children}">
-                                    <Grid SnapsToDevicePixels="True">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition SharedSizeGroup="Col0"/>
-                                            <ColumnDefinition SharedSizeGroup="Col1"/>
-                                            <ColumnDefinition SharedSizeGroup="Col2"/>
-                                            <ColumnDefinition SharedSizeGroup="Col3"/>
-                                            <ColumnDefinition SharedSizeGroup="Col4"/>
-                                            <ColumnDefinition SharedSizeGroup="Col5"/>
-                                        </Grid.ColumnDefinitions>
+                <!-- Columns -->
+                <DataGrid.Columns>
 
-                                        <TextBlock Grid.Column="0" Text="{Binding StepNumber}" FontWeight="Bold" Margin="4"
-                                       Foreground="{DynamicResource MaterialDesignBodyLight}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding IconSymbol}" FontSize="12" FontWeight="SemiBold" Padding="4"
-                                       Foreground="{Binding Passed, Converter={StaticResource VerdictToBrushConverter}}"
-                                       HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Name}" FontWeight="Bold" Padding="4"
-                                       Foreground="{DynamicResource MaterialDesignBody}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="3" Text="{Binding ResultValue}" Padding="4"
-                                       Foreground="{DynamicResource MaterialDesignBody}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="4" Text="{Binding LowerLimit}" Padding="4"
-                                       Foreground="{DynamicResource MaterialDesignBody}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                        <TextBlock Grid.Column="5" Text="{Binding UpperLimit}" Padding="4"
-                                       Foreground="{DynamicResource MaterialDesignBody}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                                    </Grid>
-                                </HierarchicalDataTemplate>
-                            </TreeView.Resources>
-                        </TreeView>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
+                    <!-- Expand/Collapse -->
+                    <DataGridTemplateColumn Header="" MinWidth="42">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Width="16" Height="16"
+                              Stretch="Uniform"
+                              Stroke="{StaticResource MaterialDesign.Brush.Primary}"
+                              Fill="{StaticResource MaterialDesign.Brush.Primary}"
+                              StrokeThickness="1.0"
+                              StrokeStartLineCap="Round"
+                              StrokeEndLineCap="Round"
+                              VerticalAlignment="Center"
+                              Cursor="Hand"
+                              Visibility="{Binding IsParent, Converter={StaticResource BoolToVis}}"
+                              Data="{Binding IsExpanded, Converter={StaticResource ExpandCollapseGeometryConverter}}"
+                              MouseLeftButtonUp="ToggleExpand_Click" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+
+                    <!-- Step # -->
+                    <DataGridTemplateColumn Header="Step #" MinWidth="70" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StepNumber}"
+                                 Style="{StaticResource CellTextStyle}" 
+
+          
+                               Margin="{Binding Level, Converter={StaticResource LevelToIndentConverter}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <!-- Status -->
+                    <DataGridTemplateColumn Header="Status" MinWidth="100" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding IconSymbol}"
+                                 Style="{StaticResource CellTextStyle}" 
+                               Foreground="{Binding Passed, Converter={StaticResource VerdictToBrushConverter}}"
+                               Margin="{Binding Level, Converter={StaticResource LevelToIndentConverter}}"
+                               HorizontalAlignment="Left"
+                               VerticalAlignment="Center"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <!-- Other columns -->
+                    <!-- Other columns -->
+                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" MinWidth="350" Width="2*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource  CellTextStyle}" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="Value" Binding="{Binding ResultValue}" MinWidth="100" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource  CellTextStyle}" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="Low Limit" Binding="{Binding LowerLimit}" MinWidth="100" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                    <DataGridTextColumn Header="High Limit" Binding="{Binding UpperLimit}" MinWidth="100" Width="*">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource CellTextStyle}" />
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+
+                </DataGrid.Columns>
+            </DataGrid>
+
+
 
 
             <!-- Row 3: GridSplitter -->
             <GridSplitter Grid.Row="3"
                           Grid.ColumnSpan="3"
                           Height="2"
-                          Background="{DynamicResource MaterialDesignBody}"
-                          Foreground="{DynamicResource MaterialDesignDivider}"
+                          Background="{DynamicResource MaterialDesign.Brush.Background}"
+                          Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Center"
                           ShowsPreview="True" />
@@ -399,7 +436,7 @@
                                         Margin="0,0,4,0"
                                         VerticalAlignment="Center" />
                                         <TextBlock FontWeight="SemiBold"
-                                   Foreground="{DynamicResource MaterialDesignBody}"
+                                   Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                                    VerticalAlignment="Center">
                             <Run Text="{Binding Label}" /><!--
                          --><Run Text="(" /><!--
@@ -419,7 +456,7 @@
             BorderBrush="{DynamicResource MaterialDesignDivider}"
             BorderThickness="1"
             CornerRadius="4"
-            Background="{DynamicResource MaterialDesignPaper}"
+            Background="{DynamicResource MaterialDesign.Brush.Background}"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Stretch"
             Padding="4,4,0,10"
@@ -447,29 +484,47 @@
 
             <!-- Row 5: Footer -->
             <Border Grid.Row="5"
-                    Grid.ColumnSpan="3"
-                    Background="{DynamicResource MaterialDesignPaper}"
-                    BorderBrush="LightGray"
-                    BorderThickness="1,1,1,0">
+        Grid.ColumnSpan="3"
+        BorderThickness="1,1,1,0">
                 <DockPanel Margin="5,0">
-                    <!-- Left side: App info -->
-                    <TextBlock DockPanel.Dock="Left"
-                               Text="FTS Operator GUI v1.0"
-                               VerticalAlignment="Center"
-                               Foreground="Gray"
-                               FontSize="12"
-                               Padding="5,2" />
 
-                    <!-- Right side: Dynamic status -->
-                    <TextBlock DockPanel.Dock="Right"
-                               Text="{Binding StatusMessage}" 
-                               VerticalAlignment="Center"
-                               Foreground="Gray"
-                               FontSize="12"
-                               Padding="5,2" />
+
+                    <!-- Center: DUT, Connections, Instruments Info -->
+                    <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" VerticalAlignment="Center">
+
+                        <!-- DUT -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="DUT: " 
+                           Foreground="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                            <TextBlock Text="{Binding DutSummary}" 
+                           Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                        </StackPanel>
+
+
+
+                        <!-- Instruments -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="Instruments: " 
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                            <TextBlock Text="{Binding InstrumentsSummary}" 
+                            Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                        </StackPanel>
+
+                        <!-- Connections -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                            <TextBlock Text="Connections: " 
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}" />
+                            <TextBlock Text="{Binding ConnectionsSummary}" 
+                             Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}" />
+                        </StackPanel>
+
+
+                    </StackPanel>
                 </DockPanel>
             </Border>
 
+
         </Grid>
     </DockPanel>
+    </materialDesign:DialogHost>
 </Window>

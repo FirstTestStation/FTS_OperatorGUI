@@ -1,44 +1,40 @@
 ﻿using FTS_OperatorGUI;
+using FTS_OperatorGUI.Controls;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
-using ICSharpCode.AvalonEdit.Rendering;
-using MaterialDesignThemes.Wpf; // Add this namespace
+using MaterialDesignThemes.Wpf;
 using Microsoft.Win32;
 using OpenTap;
 using OpenTap.Diagnostic;
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Configuration;
 using System.Diagnostics;
-using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
-using System.Windows.Interop;
+using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading; // Add this namespace
-
-
-
-
-
+using static System.Net.WebRequestMethods;
 
 namespace FTS_OperatorGUI
 {
     public partial class MainWindow : Window
     {
+        public static MainWindow Instance { get; private set; }
         private bool isDarkMode = false;
         public ObservableCollection<string> RecentTestPlans { get; set; } = new ObservableCollection<string>();
-
+        public ObservableCollection<string> RecentTestSettings { get; set; } = new ObservableCollection<string>();
+        // Store the original hierarchical step collection
+        private ObservableCollection<StepInfo> OriginalRootSteps = new ObservableCollection<StepInfo>();
 
         private readonly List<(string Level, string Message)> _allLogEntries = new();
         private TestPlanModel testPlanModel;
@@ -47,39 +43,69 @@ namespace FTS_OperatorGUI
         private TapResultListener _tapListener;
         private StepResultListener _stepResultListener;
         private LineColorizer StatusColorizer;
+        public string CurrentSerialNumber => testPlanModel?.SerialNumber;
 
 
-        public MainWindow()
+     
+            public MainWindow()
         {
             InitializeComponent();
-            // Connect to session logs (async)
 
-     //       StatusBox.Document.PageWidth = 3000;
 
-            LoadRecentTestPlans();
+            // Example: Use assembly version from project properties
+            var version = System.Reflection.Assembly.GetExecutingAssembly()
+                             .GetName().Version?.ToString();
 
-            // ✅ Create and store the model
+            this.Title = $"Operator GUI v{version}";
+
+            LoadRecentTestPlans(); LoadRecentTestSettings();
+
             testPlanModel = new TestPlanModel
             {
                 PlanVerdict = OpenTap.Verdict.Inconclusive
             };
 
-            // ✅ Use the same model for data binding
-            DataContext = testPlanModel;
-
+            this.DataContext = testPlanModel;
 
             StatusColorizer = new LineColorizer();
             StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
 
+            // Create a filtered view of PlanSteps to show only visible items
+            var collectionView = CollectionViewSource.GetDefaultView(testPlanModel.PlanSteps);
+            collectionView.Filter = (item) =>
+            {
+                if (item is StepInfo step)
+                    return step.IsVisible;
+                return true;
+            };
 
 
+            OpenTap.UserInput.SetInterface(new FTS_OperatorGUI.Services.WpfUserInput());
+            System.Diagnostics.Debug.WriteLine("UserInput.Interface = " + OpenTap.UserInput.GetInterface()?.GetType().Name);
+    
             SetupLogging();
+        }
+
+        public void ShowCustomPopup(string message)
+        {
+            // 1. Create an instance of your custom message box
+            CustomMessageBox popup = new CustomMessageBox();
+
+            // 2. Set the message content
+            popup.CustomMessage = message;
+
+            // 3. IMPORTANT: Set the owner to your main window (this)
+            // This links the popup to your main window and keeps it on top.
+            popup.Owner = this;
+
+            // 4. Display the window as a modal dialog
+            // ShowDialog() is blocking; it prevents interaction with the Owner window until closed.
+            popup.ShowDialog();
         }
 
 
         private void SetupLogging()
         {
-
             if (DataContext is not TestPlanModel model)
                 return;
 
@@ -89,13 +115,11 @@ namespace FTS_OperatorGUI
             foreach (var filter in model.StatusFilters)
                 filter.PropertyChanged += StatusFilter_PropertyChanged;
 
-            // ✅ Now that StatusFilters exist, create the GuiResultListener with filters
             _guiListener = new GuiResultListener(testPlanModel.StatusFilters);
+
             if (AppSettings.EnableDebugLog)
                 Debug.WriteLine($"[MainWindow] _guiListener hash: {_guiListener.GetHashCode()}");
 
-          
-            // ✅ Subscribe to GuiResultListener event
             _guiListener.OnLogReported += (msg, level) =>
             {
                 string clnMessage = msg.Replace(";", "");
@@ -111,13 +135,9 @@ namespace FTS_OperatorGUI
                 }
             };
 
-            // ✅ Create and register TapResultListener
-            Debug.WriteLine($"PlanSteps count: {testPlanModel.PlanSteps?.Count ?? 0}");
             _tapListener = new TapResultListener(_guiListener, testPlanModel.PlanSteps);
-            OpenTap.Log.AddListener(_tapListener);
+             OpenTap.Log.AddListener(_tapListener);
 
-
-            // ✅ Create and register GuiLogListener
             _guiLogListener = new GuiLogListener(
                 (msgWithFullDate, level) =>
                 {
@@ -142,9 +162,6 @@ namespace FTS_OperatorGUI
                 Debug.WriteLine("✅ SetupLogging complete");
         }
 
-
-
-        // Handler that triggers when a filter checkbox toggles
         private void StatusFilter_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(StatusFilter.IsChecked))
@@ -158,107 +175,64 @@ namespace FTS_OperatorGUI
             }
         }
 
-
         private string StripDateFromLogLine(string logLine)
         {
-            // Input: "2025-07-09 10:34:56.789 ; Source ; Level ; Message"
-            // Output: "10:34:56.789 ; Source ; Level ; Message"
-            if (logLine.Length >= 23 && logLine[10] == ' ') // sanity check
-                return logLine.Substring(11); // remove "yyyy-MM-dd "
-
-            return logLine; // fallback
+            if (logLine.Length >= 23 && logLine[10] == ' ')
+                return logLine.Substring(11);
+            return logLine;
         }
-
-
-
 
         private bool ShouldDisplay(string level)
         {
             var filter = testPlanModel.StatusFilters
                 .FirstOrDefault(f => string.Equals(f.Label, level, StringComparison.OrdinalIgnoreCase));
-
-            return filter?.IsChecked ?? true; // ✅ Default to true if not found
+            return filter?.IsChecked ?? true;
         }
-
 
         private void RefreshLogDisplay()
         {
-            // Clear the AvalonEdit document
             StatusBox.Clear();
-
-            // Reset line color mapping
-            StatusColorizer.Clear(); // Add this method to your LineColorizer class
+            StatusColorizer.Clear();
 
             foreach (var (level, message) in _allLogEntries)
             {
                 if (ShouldDisplay(level))
                 {
-                    // Get current offset before appending
                     int offsetBeforeAppend = StatusBox.Document.TextLength;
-
-                    // Append the message with newline
                     StatusBox.AppendText(message + Environment.NewLine);
-
-                    // Get the line number of the newly added message
                     var line = StatusBox.Document.GetLineByOffset(offsetBeforeAppend);
-                    int lineNumber = line.LineNumber;
-
-                    // Apply color based on log level
-                    StatusColorizer.ColorLine(lineNumber, GetBrushForLogLevel(level));
+                    StatusColorizer.ColorLine(line.LineNumber, GetBrushForLogLevel(level));
                 }
             }
 
-            // Refresh the view
             StatusBox.TextArea.TextView.Redraw();
             StatusBox.ScrollToEnd();
         }
 
-        private readonly StringBuilder _sessionLogBuffer = new();
-
-
+ 
         private void SetLightTheme_Click(object sender, RoutedEventArgs e)
         {
-
-            ApplyTheme("LightTheme.xaml");
-            ToggleTheme(false); // Light
+            //  ApplyTheme("LightTheme.xaml");
+            ToggleTheme(false);
         }
 
         private void SetDarkTheme_Click(object sender, RoutedEventArgs e)
         {
-           ApplyTheme("DarkTheme.xaml");
-            ToggleTheme(true); // Dark
-        }
-
-        private void ApplyTheme(string themePath)
-        {
-            var themeDict = new ResourceDictionary { Source = new Uri(themePath, UriKind.Relative) };
-
-            // Remove existing theme dictionary if already applied
-            var existing = Application.Current.Resources.MergedDictionaries
-                .FirstOrDefault(d => d.Source != null && d.Source.OriginalString.StartsWith("Themes/"));
-
-            if (existing != null)
-                Application.Current.Resources.MergedDictionaries.Remove(existing);
-
-            Application.Current.Resources.MergedDictionaries.Add(themeDict);
+            //  ApplyTheme("DarkTheme.xaml");
+            ToggleTheme(true);
         }
 
         private void ToggleTheme(bool isDarkTheme)
         {
             var paletteHelper = new PaletteHelper();
             var theme = paletteHelper.GetTheme();
-
             theme.SetBaseTheme(isDarkTheme ? BaseTheme.Dark : BaseTheme.Light);
-
             paletteHelper.SetTheme(theme);
         }
 
-
-
-
         private void OpenMenu_Click(object sender, RoutedEventArgs e)
         {
-            OpenFileDialog dlg = new OpenFileDialog
+            var dlg = new OpenFileDialog
             {
                 DefaultExt = ".TapPlan",
                 Filter = "Test Plan (.TapPlan)|*.TapPlan"
@@ -271,33 +245,49 @@ namespace FTS_OperatorGUI
                 if (DataContext is TestPlanModel testPlanModel)
                 {
                     testPlanModel.TestPlanPath = file;
-                    testPlanModel.LoadedTestPlan = TestPlan.Load(file); // ✅ Load plan here
+
+                    try
+                    {
+                        var plan = TestPlan.Load(file);
+                        testPlanModel.LoadedTestPlan = plan;
+                    }
+                    // Replace 'SourceException' with 'TestPlan.PlanLoadException' in the catch block
+                    catch (TestPlan.PlanLoadException srcEx)
+                    {
+                        ShowCustomPopup($"Load Error:The test plan could not be loaded because required plugin(s) are missing.\n\nDetails:\n{srcEx.Message}");
+                    }
+
+
+
                     testPlanModel.LoadStepInfo();
+                    BuildFlatSteps(testPlanModel.PlanSteps);
                     _tapListener.RefreshStepLookup(testPlanModel.PlanSteps);
 
                     if (AppSettings.EnableDebugLog)
                         Debug.WriteLine($"TestPlanPath set to: {file}");
 
                     AddToRecentPlans(file);
+
+
                 }
             }
         }
 
+    
 
         private void SerialBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (DataContext is TestPlanModel testPlanModel && sender is TextBox tb)
             {
                 testPlanModel.SerialNumber = tb.Text;
+                Debug.WriteLine($"TestPlanModel SerialNumber set to: {testPlanModel.SerialNumber}");
             }
         }
 
+  
+
+
         private bool _isRunning = false;
-
-        // Fix: Add a call to the unused method in the RunTest_Click method to utilize it.  
-
-
-
 
         private void AbortTest_Click(object sender, RoutedEventArgs e)
         {
@@ -312,14 +302,12 @@ namespace FTS_OperatorGUI
         private void RunTest_Click(object sender, RoutedEventArgs e)
         {
             if (_isRunning) return;
-
-
             if (DataContext is not TestPlanModel testPlanModel)
                 return;
 
             if (!testPlanModel.IsPlanLoaded || testPlanModel.LoadedTestPlan == null)
             {
-                AppendMessageToStatusBox("❌ Error: No test plan loaded.", System.Windows.Media.Brushes.Red);
+                AppendMessageToStatusBox("❌ Error: No test plan loaded.", Brushes.Red);
                 return;
             }
 
@@ -329,28 +317,33 @@ namespace FTS_OperatorGUI
             PlayToggleButton.IsEnabled = false;
             StopButton.IsEnabled = true;
 
-            ExpandAllNodes(PlanStepsTreeView);
 
             if (_guiListener == null)
             {
-                AppendMessageToStatusBox("❌ Internal error: GuiResultListener not initialized.", System.Windows.Media.Brushes.Red);
+                AppendMessageToStatusBox("❌ Internal error: GuiResultListener not initialized.", Brushes.Red);
                 return;
             }
 
-            // Create StepResultListener for step status updates
             var stepResultListener = new StepResultListener(testPlanModel);
 
-            // Create the list of listeners (both are ResultListener)
             var resultListeners = new List<ResultListener>
+            {
+                _tapListener,
+                stepResultListener,
+            };
 
-{
-    _tapListener,
-    stepResultListener,
-};
+            // 👇 Expand all steps and rebuild the flat list BEFORE running the test
+            if (testPlanModel.LoadedTestPlan != null)
+            {
+
+                ExpandAllSteps(testPlanModel.PlanSteps);
+                BuildFlatSteps(testPlanModel.PlanSteps);
+            }
+
 
             testPlanModel.RunTestPlan(resultListeners, () =>
             {
-                _isRunning = false; // ✅ Allow the Run button to work again
+                _isRunning = false;
                 PlayToggleButton.IsChecked = false;
                 PlayToggleButton.IsEnabled = true;
                 StopButton.IsEnabled = false;
@@ -358,65 +351,125 @@ namespace FTS_OperatorGUI
                 {
                     AppendMessageToStatusBox(msg, color);
                 };
-
-
             });
-
         }
-
-
 
         private void StatusBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             (sender as TextBox)?.ScrollToEnd();
         }
 
-        // Update Status Box
-        private void AppendMessageToStatusBox(string message, System.Windows.Media.Brush color)
+        private void AppendMessageToStatusBox(string message, Brush color)
         {
-            // Get the current end offset before appending
             int offsetBeforeAppend = StatusBox.Document.TextLength;
-
-            // Append text + newline
             StatusBox.AppendText(message + Environment.NewLine);
-
-            // Get line from pre-append offset
             var line = StatusBox.Document.GetLineByOffset(offsetBeforeAppend);
-            int lineNumber = line.LineNumber;
-
-            // Apply color
-            StatusColorizer.ColorLine(lineNumber, color ?? System.Windows.Media.Brushes.Black);
-
-            // Redraw and scroll
+            StatusColorizer.ColorLine(line.LineNumber, color ?? Brushes.Black);
             StatusBox.TextArea.TextView.Redraw();
             StatusBox.ScrollToEnd();
         }
 
-
         private void ExitMenu_Click(object sender, RoutedEventArgs e)
         {
-            // Cleanly close the application
             Application.Current.Shutdown();
         }
 
-        private void RecentPlan_Click(object sender, RoutedEventArgs e)
+  private void RecentPlan_Click(object sender, RoutedEventArgs e)
+{
+    if (sender is MenuItem menuItem && menuItem.Tag is string fullPath)
+    {
+        if (System.IO.File.Exists(fullPath) && DataContext is TestPlanModel testPlanModel)
         {
-            if (sender is MenuItem menuItem && menuItem.Tag is string fullPath)
-            {
-                if (File.Exists(fullPath) && DataContext is TestPlanModel testPlanModel)
-                {
-                    testPlanModel.TestPlanPath = fullPath;
-                    testPlanModel.LoadedTestPlan = TestPlan.Load(fullPath); // ✅ Add this
-                    testPlanModel.LoadStepInfo();
-                    _tapListener.RefreshStepLookup(testPlanModel.PlanSteps);
+            // Single call to the centralized loading method
+            LoadTestPlanFile(fullPath, testPlanModel); 
+        }
+        else
+        {
+               ShowCustomPopup("Error: Testplan file not found. Verify Path");
+     
+        }
+    }
+}
 
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"Recent Test Plan Loaded: {fullPath}");
+        private void LoadTestPlanFile(string fullPath, TestPlanModel testPlanModel)
+        {
+            // ... (Steps 1 & 2 remain the same)
+            testPlanModel.TestPlanPath = fullPath;
+
+            var helper = new LoadSettingHelper();
+            string SettingPath = helper.ExtractSettingsFileFromTapPlan(fullPath);
+
+            // --- Check for and Load TapSettings ---
+            if (!string.IsNullOrEmpty(SettingPath))
+            {
+                string planDir = Path.GetDirectoryName(fullPath);
+                string fullSettingPath;
+
+                // Step 1: Check if SettingPath itself points to a valid file
+                if (System.IO.File.Exists(SettingPath))
+                {
+                    fullSettingPath = SettingPath;
+                }
+                // Step 2: Otherwise, check if it's relative to the plan directory
+                else
+                {
+                    string settingFileName = Path.GetFileName(SettingPath);
+                    fullSettingPath = Path.Combine(planDir, settingFileName);
+                }
+
+                // Step 3: Load if the final path exists
+                if (System.IO.File.Exists(fullSettingPath))
+                {
+                    testPlanModel.LoadTapSettings(fullSettingPath);
                 }
                 else
                 {
-                    MessageBox.Show("Test plan file not found.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ShowCustomPopup("Settings File (.TapSettings) is not included in the test plan. Please load the setting file first to prevent execution errors.");
+                    return;
                 }
+            }
+
+
+                // 👇 The simplified check: If Dut is NOT null, settings are loaded, skip popup. 👇
+                if (testPlanModel.Dut == null)
+                {
+                    ShowCustomPopup("Settings File (.TapSettings) is not included in the test plan. Please load the setting file first to prevent execution errors.");
+                    return;
+                }
+                // If testPlanModel.Dut is NOT null, it means settings were loaded 
+                // via a button click prior to this, so we skip the popup.
+            
+
+
+            try
+            {
+                // 2. Core loading call
+                var plan = OpenTap.TestPlan.Load(fullPath);
+                testPlanModel.LoadedTestPlan = plan;
+
+                // 3. Post-load model updates
+                testPlanModel.LoadStepInfo();
+                BuildFlatSteps(testPlanModel.PlanSteps);
+                _tapListener.RefreshStepLookup(testPlanModel.PlanSteps);
+
+                // 4. Update recent plans list
+                AddToRecentPlans(fullPath);
+
+                if (AppSettings.EnableDebugLog)
+                    Debug.WriteLine($"Test Plan Loaded: {fullPath}");
+            }
+            // 5. Specific error handling for OpenTAP loading issues
+            catch (OpenTap.TestPlan.PlanLoadException srcEx)
+            {
+                ShowCustomPopup("Load Error: The test plan could not be loaded because required plugin(s) are missing.\n\nDetails:\n" + srcEx.Message);
+                // Optional: Clear the plan path if loading failed.
+                testPlanModel.TestPlanPath = null;
+                testPlanModel.LoadedTestPlan = null;
+            }
+            catch (Exception ex)
+            {
+                // General error fallback
+                ShowCustomPopup($"Load Error: An unexpected error occurred while loading the test plan:\n{ex.Message} ");
             }
         }
 
@@ -431,7 +484,7 @@ namespace FTS_OperatorGUI
             {
                 foreach (var plan in saved.Split(';'))
                 {
-                    if (File.Exists(plan))
+                    if (System.IO.File.Exists(plan))
                     {
                         RecentTestPlans.Add(plan);
 
@@ -446,7 +499,6 @@ namespace FTS_OperatorGUI
                 }
             }
 
-            // Optional: add disabled item if none found
             if (RecentMenu.Items.Count == 0)
             {
                 RecentMenu.Items.Add(new MenuItem
@@ -478,65 +530,285 @@ namespace FTS_OperatorGUI
             config.Save(ConfigurationSaveMode.Modified);
             ConfigurationManager.RefreshSection("appSettings");
 
-            // Reload menu
             LoadRecentTestPlans();
         }
 
-        private void ExpandAllNodes(ItemsControl parent)
+        private void OpenSettings_Click(object sender, RoutedEventArgs e)
         {
-            foreach (object item in parent.Items)
+            // The DataContext check is not strictly needed here but ensures the model exists
+            if (DataContext is TestPlanModel testPlanModel)
             {
-                if (parent.ItemContainerGenerator.ContainerFromItem(item) is TreeViewItem tvi)
+                var dlg = new Microsoft.Win32.OpenFileDialog
                 {
-                    tvi.IsExpanded = true;
+                    Filter = "OpenTAP Settings (*.TapSettings)|*.TapSettings"
+                };
 
-                    // Recursively expand child nodes
-                    if (tvi.Items.Count > 0)
+                if (dlg.ShowDialog() == true)
+                {
+                    // Single call to the centralized loading method
+                    LoadTapSettingsFile(dlg.FileName, testPlanModel);
+                }
+            }
+        }
+
+        private void RecentSettings_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem menuItem && menuItem.Tag is string fullPath)
+            {
+                // The file existence check is now inside the new LoadTapSettingsFile method
+                if (DataContext is TestPlanModel testPlanModel)
+                {
+                    // Single call to the centralized loading method
+                    LoadTapSettingsFile(fullPath, testPlanModel);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Centralized method to load a TapSettings file and update the application state.
+        /// </summary>
+        private void LoadTapSettingsFile(string fullPath, TestPlanModel testPlanModel)
+        {
+            if (!System.IO.File.Exists(fullPath))
+            {
+                ShowCustomPopup("Error: Settings file not found");
+                return;
+            }
+
+            try
+            {
+                // 1. Load the settings into the model
+                testPlanModel.LoadTapSettings(fullPath);
+
+                // 2. Update the recent list
+                AddToRecentTestSettings(fullPath);
+
+                if (AppSettings.EnableDebugLog)
+                    Debug.WriteLine($"TapSettings Loaded: {fullPath}");
+            }
+            catch (Exception ex)
+            {
+                ShowCustomPopup($"Error: Failed to load settings: { ex.Message}");
+
+            }
+        }
+
+
+        private void LoadRecentTestSettings()
+        {
+            RecentTestSettings.Clear();
+            RecentSettings.Items.Clear();
+
+            var saved = FTS_OperatorGUI.Settings.Default.RecentTestSettings;
+
+            if (saved != null && saved.Count > 0)
+            {
+                foreach (var plan in saved)
+                {
+                    if (System.IO.File.Exists(plan))
                     {
-                        ExpandAllNodes(tvi);
+                        RecentTestSettings.Add(plan);
+
+                        var item = new MenuItem
+                        {
+                            Header = Path.GetFileName(plan),
+                            Tag = plan
+                        };
+                        item.Click += RecentSettings_Click;
+                        RecentSettings.Items.Add(item);
+                    }
+                }
+            }
+
+            if (RecentSettings.Items.Count == 0)
+            {
+                RecentSettings.Items.Add(new MenuItem
+                {
+                    Header = "(No recent Settings)",
+                    IsEnabled = false
+                });
+            }
+        }
+
+
+
+        private void AddToRecentTestSettings(string setPath)
+        {
+            System.Collections.Specialized.StringCollection recent;
+
+            // 1️⃣ Safely load existing user-scoped settings
+            try
+            {
+                recent = FTS_OperatorGUI.Settings.Default.RecentTestSettings;
+                if (recent == null)
+                    recent = new System.Collections.Specialized.StringCollection();
+            }
+            catch (System.IO.FileNotFoundException)
+            {
+                // user.config file missing, create new collection
+                recent = new System.Collections.Specialized.StringCollection();
+            }
+
+          
+            if (recent.Contains(setPath))
+                recent.Remove(setPath);
+
+        
+            recent.Insert(0, setPath);
+
+            while (recent.Count > 5)
+                recent.RemoveAt(recent.Count - 1);
+
+            FTS_OperatorGUI.Settings.Default.RecentTestSettings = recent;
+            FTS_OperatorGUI.Settings.Default.Save();
+
+            LoadRecentTestSettings();
+        }
+
+
+
+
+        private void ToggleExpand_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is FrameworkElement fe && fe.DataContext is StepInfo step && step.IsParent)
+            {
+                step.IsExpanded = !step.IsExpanded;
+                BuildFlatSteps(OriginalRootSteps); // Ensure you have this method and collection defined
+            }
+        }
+        private void BuildFlatSteps(IEnumerable<StepInfo> rootSteps)
+        {
+            OriginalRootSteps = new ObservableCollection<StepInfo>(rootSteps);
+
+            if (DataContext is TestPlanModel model)
+            {
+                model.FlatSteps.Clear();
+
+                foreach (var step in FlattenSteps(OriginalRootSteps))
+                {
+                    model.FlatSteps.Add(step);
+                }
+            }
+        }
+
+
+        private IEnumerable<StepInfo> FlattenSteps(IEnumerable<StepInfo> steps, int level = 0)
+        {
+            foreach (var step in steps)
+            {
+                step.Level = level;
+                step.IsVisible = true;
+                yield return step;
+
+                if (step.IsExpanded && step.Children != null)
+                {
+                    foreach (var child in FlattenSteps(step.Children, level + 1))
+                    {
+                        yield return child;
+                    }
+                }
+                else if (step.Children != null)
+                {
+                    foreach (var child in step.Children)
+                    {
+                        child.Level = level + 1;
+                        child.IsVisible = false;
+                        yield return child;
                     }
                 }
             }
         }
 
 
-        private System.Windows.Media.Brush GetBrushForLogLevel(string level)
+        private void ExpandAllSteps(IEnumerable<StepInfo> steps)
         {
-            return level.ToUpperInvariant() switch
+            foreach (var step in steps)
             {
-                "PASS" => System.Windows.Media.Brushes.MediumSeaGreen,
-                "FAIL" => System.Windows.Media.Brushes.OrangeRed,
-                "ABORT" => System.Windows.Media.Brushes.Gold,
-                "ERROR" => System.Windows.Media.Brushes.Red,
-                "WARNING" => System.Windows.Media.Brushes.Orange,
-                "DEBUG" => System.Windows.Media.Brushes.DarkGray,
-                "INFO" => System.Windows.Media.Brushes.CornflowerBlue,
-                _ => System.Windows.Media.Brushes.DarkKhaki
-            };
+                step.IsExpanded = true;
+
+                if (step.Children != null && step.Children.Any())
+                {
+                    ExpandAllSteps(step.Children);
+                }
+            }
         }
 
 
+        private Brush GetBrushForLogLevel(string level)
+        {
+            return level.ToUpperInvariant() switch
+            {
+                "PASS" => Brushes.MediumSeaGreen,
+                "FAIL" => Brushes.OrangeRed,
+                "ABORT" => Brushes.Gold,
+                "ERROR" => Brushes.Red,
+                "WARNING" => Brushes.Orange,
+                "DEBUG" => Brushes.DarkGray,
+                "INFO" => Brushes.CornflowerBlue,
+                _ => Brushes.DarkKhaki
+            };
+        }
+    }
+
+    public class LevelToIndentConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+
+            if (value is int level)
+            {
+                // Indent horizontally by (level × 20) pixels
+                return new Thickness(level * 20, 0, 0, 0);
+            }
+
+            return new Thickness(0);
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
     }
 
 
 
-class LineColorizer : DocumentColorizingTransformer
+    public class BoolToVis : IValueConverter
     {
-        private readonly Dictionary<int, System.Windows.Media.Brush> _lineColors = new();
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+            => value is bool b && b ? Visibility.Visible : Visibility.Collapsed;
 
-        public void ColorLine(int lineNumber, System.Windows.Media.Brush color)
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
+
+    public class BindingProxy : Freezable
+    {
+        protected override Freezable CreateInstanceCore() => new BindingProxy();
+
+        public object Data
+        {
+            get => GetValue(DataProperty);
+            set => SetValue(DataProperty, value);
+        }
+
+        public static readonly DependencyProperty DataProperty =
+            DependencyProperty.Register("Data", typeof(object), typeof(BindingProxy), new UIPropertyMetadata(null));
+    }
+
+    class LineColorizer : DocumentColorizingTransformer
+    {
+        private readonly Dictionary<int, Brush> _lineColors = new();
+
+        public void ColorLine(int lineNumber, Brush color)
         {
             _lineColors[lineNumber] = color;
         }
 
-        public void Clear()
-        {
-            _lineColors.Clear();
-        }
+        public void Clear() => _lineColors.Clear();
 
         protected override void ColorizeLine(DocumentLine line)
         {
-            if (_lineColors.TryGetValue(line.LineNumber, out System.Windows.Media.Brush color))
+            if (_lineColors.TryGetValue(line.LineNumber, out Brush color))
             {
                 ChangeLinePart(line.Offset, line.EndOffset, element =>
                 {
@@ -545,4 +817,24 @@ class LineColorizer : DocumentColorizingTransformer
             }
         }
     }
-}
+    public class VerdictToBrushConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value == null)
+                return Brushes.Gray;  // Not run
+
+            if (value is bool passed)
+                return passed ? Brushes.Green : Brushes.Red;
+
+            return Brushes.Gray;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
+
+  
+
+    }
+

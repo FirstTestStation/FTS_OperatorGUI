@@ -1,7 +1,7 @@
 {
   "version": 3,
   "targets": {
-    "net8.0-windows7.0": {
+    "net9.0-windows7.0": {
       "AvalonEdit/6.3.1.120": {
         "type": "package",
         "compile": {
@@ -18,7 +18,7 @@
           "Microsoft.WindowsDesktop.App"
         ]
       },
-      "ControlzEx/4.3.0": {
+      "ControlzEx/4.4.0": {
         "type": "package",
         "dependencies": {
           "Microsoft.Xaml.Behaviors.Wpf": "1.1.19",
@@ -64,10 +64,10 @@
           "build/_._": {}
         }
       },
-      "MahApps.Metro/2.0.0": {
+      "MahApps.Metro/2.4.10": {
         "type": "package",
         "dependencies": {
-          "ControlzEx": "4.3.0"
+          "ControlzEx": "[4.4.0, 6.0.0)"
         },
         "compile": {
           "lib/netcoreapp3.1/MahApps.Metro.dll": {
@@ -81,68 +81,186 @@
         },
         "frameworkReferences": [
           "Microsoft.WindowsDesktop.App.WPF"
-        ]
-      },
-      "MaterialDesignColors/5.2.1": {
-        "type": "package",
-        "compile": {
-          "lib/net8.0/MaterialDesignColors.dll": {
-            "related": ".pdb"
-          }
-        },
-        "runtime": {
-          "lib/net8.0/MaterialDesignColors.dll": {
-            "related": ".pdb"
+        ],
+        "resource": {
+          "lib/netcoreapp3.1/de/MahApps.Metro.resources.dll": {
+            "locale": "de"
           }
         }
       },
-      "MaterialDesignThemes/5.2.1": {
+      "MaterialDesignColors/5.3.0": {
+        "type": "package",
+        "compile": {
+          "lib/net8.0-windows7.0/MaterialDesignColors.dll": {}
+        },
+        "runtime": {
+          "lib/net8.0-windows7.0/MaterialDesignColors.dll": {}
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App.WPF"
+        ]
+      },
+      "MaterialDesignThemes/5.3.0": {
         "type": "package",
         "dependencies": {
-          "MaterialDesignColors": "5.2.1",
-          "Microsoft.Xaml.Behaviors.Wpf": "1.1.39"
+          "MaterialDesignColors": "5.3.0",
+          "Microsoft.Xaml.Behaviors.Wpf": "1.1.77"
         },
         "compile": {
-          "lib/net8.0/MaterialDesignThemes.Wpf.dll": {
-            "related": ".pdb;.xml"
+          "lib/net8.0-windows7.0/MaterialDesignThemes.Wpf.dll": {
+            "related": ".xml"
           }
         },
         "runtime": {
-          "lib/net8.0/MaterialDesignThemes.Wpf.dll": {
-            "related": ".pdb;.xml"
+          "lib/net8.0-windows7.0/MaterialDesignThemes.Wpf.dll": {
+            "related": ".xml"
+          }
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App.WPF"
+        ],
+        "contentFiles": {
+          "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-Bold.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-BoldItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-Italic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-Regular.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Black.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-BlackItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Bold.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-BoldItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Italic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Light.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-LightItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Medium.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-MediumItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Regular.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Thin.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-ThinItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Bold.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-BoldItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Italic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Light.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-LightItalic.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
+          },
+          "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Regular.ttf": {
+            "buildAction": "Content",
+            "codeLanguage": "any",
+            "copyToOutput": false
           }
         },
         "build": {
           "build/MaterialDesignThemes.targets": {}
         }
       },
-      "MaterialDesignThemes.MahApps/5.2.1": {
+      "MaterialDesignThemes.MahApps/5.3.0": {
         "type": "package",
         "dependencies": {
-          "MahApps.Metro": "2.0.0",
-          "MaterialDesignColors": "5.2.1",
-          "MaterialDesignThemes": "5.2.1"
+          "MahApps.Metro": "2.4.10",
+          "MaterialDesignColors": "5.3.0",
+          "MaterialDesignThemes": "5.3.0"
         },
         "compile": {
-          "lib/net8.0/MaterialDesignThemes.MahApps.dll": {
-            "related": ".pdb"
-          }
+          "lib/net8.0-windows7.0/MaterialDesignThemes.MahApps.dll": {}
         },
         "runtime": {
-          "lib/net8.0/MaterialDesignThemes.MahApps.dll": {
-            "related": ".pdb"
-          }
-        }
+          "lib/net8.0-windows7.0/MaterialDesignThemes.MahApps.dll": {}
+        },
+        "frameworkReferences": [
+          "Microsoft.WindowsDesktop.App.WPF"
+        ]
       },
-      "Microsoft.Xaml.Behaviors.Wpf/1.1.39": {
+      "Microsoft.Xaml.Behaviors.Wpf/1.1.77": {
         "type": "package",
         "compile": {
-          "lib/net5.0-windows7.0/Microsoft.Xaml.Behaviors.dll": {
+          "lib/net6.0-windows7.0/Microsoft.Xaml.Behaviors.dll": {
             "related": ".pdb;.xml"
           }
         },
         "runtime": {
-          "lib/net5.0-windows7.0/Microsoft.Xaml.Behaviors.dll": {
+          "lib/net6.0-windows7.0/Microsoft.Xaml.Behaviors.dll": {
             "related": ".pdb;.xml"
           }
         },
@@ -150,17 +268,13 @@
           "Microsoft.WindowsDesktop.App.WPF"
         ]
       },
-      "OpenTAP/9.28.3": {
+      "OpenTAP/9.31.0": {
         "type": "package",
         "compile": {
-          "lib/netstandard2.0/OpenTap.dll": {
-            "related": ".Package.xml;.xml"
-          }
+          "lib/netstandard2.0/OpenTap.dll": {}
         },
         "runtime": {
-          "lib/netstandard2.0/OpenTap.dll": {
-            "related": ".Package.xml;.xml"
-          }
+          "lib/netstandard2.0/OpenTap.dll": {}
         },
         "build": {
           "build/OpenTap.props": {},
@@ -214,14 +328,14 @@
         "lib/net8.0-windows7.0/ICSharpCode.AvalonEdit.xml"
       ]
     },
-    "ControlzEx/4.3.0": {
-      "sha512": "I7PKmQNIMO9+s4s50WXOApotnyEKL9G8vvYrZY7CLe7nufXwRSv+vWPrd4BYwZDQiWHbBwnXsC8zUPgPnEWr6g==",
+    "ControlzEx/4.4.0": {
+      "sha512": "pZ5z4hYWwE4R13UMCVs6vII//nL7hz+Nwn4oJlnsZJRGqJNy6Z9KnJiTZfly6lKFu0pMc1aWBZpx+VqFTQKP1Q==",
       "type": "package",
-      "path": "controlzex/4.3.0",
+      "path": "controlzex/4.4.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "controlzex.4.3.0.nupkg.sha512",
+        "controlzex.4.4.0.nupkg.sha512",
         "controlzex.nuspec",
         "lib/net45/ControlzEx.dll",
         "lib/net45/ControlzEx.pdb",
@@ -285,60 +399,65 @@
         "tools/netstandard2.0/System.Threading.dll"
       ]
     },
-    "MahApps.Metro/2.0.0": {
-      "sha512": "btjlE3Q8iebJB+4TBJZLcJBQZshKYqfkcATj9AS8veq4a506uE71NOTE1OSoavOJ70xasBjcdc+VuN17l+kIqw==",
+    "MahApps.Metro/2.4.10": {
+      "sha512": "45exHKJCVYaD1/rNr3ekZPECEBM4uHOt6aYp6yNaJbliFMUo+d3z8Gi1xG+qEkbiHKITX+dlz+BW1FOsjAbl/w==",
       "type": "package",
-      "path": "mahapps.metro/2.0.0",
+      "path": "mahapps.metro/2.4.10",
+      "hasTools": true,
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "lib/net452/MahApps.Metro.dll",
         "lib/net452/MahApps.Metro.pdb",
         "lib/net452/MahApps.Metro.xml",
+        "lib/net452/de/MahApps.Metro.resources.dll",
         "lib/net46/MahApps.Metro.dll",
         "lib/net46/MahApps.Metro.pdb",
         "lib/net46/MahApps.Metro.xml",
+        "lib/net46/de/MahApps.Metro.resources.dll",
         "lib/net47/MahApps.Metro.dll",
         "lib/net47/MahApps.Metro.pdb",
         "lib/net47/MahApps.Metro.xml",
+        "lib/net47/de/MahApps.Metro.resources.dll",
         "lib/netcoreapp3.0/MahApps.Metro.dll",
         "lib/netcoreapp3.0/MahApps.Metro.pdb",
         "lib/netcoreapp3.0/MahApps.Metro.xml",
+        "lib/netcoreapp3.0/de/MahApps.Metro.resources.dll",
         "lib/netcoreapp3.1/MahApps.Metro.dll",
         "lib/netcoreapp3.1/MahApps.Metro.pdb",
         "lib/netcoreapp3.1/MahApps.Metro.xml",
-        "mahapps.metro.2.0.0.nupkg.sha512",
+        "lib/netcoreapp3.1/de/MahApps.Metro.resources.dll",
+        "mahapps.metro.2.4.10.nupkg.sha512",
         "mahapps.metro.logo.png",
-        "mahapps.metro.nuspec"
+        "mahapps.metro.nuspec",
+        "tools/VisualStudioToolsManifest.xml"
       ]
     },
-    "MaterialDesignColors/5.2.1": {
-      "sha512": "D0HW6E2/kzsnEWCh1KDG/K09Fpkvs9mR3n91Y8YSOsEAoQmGZbVAj58ssyAxGTiIPj2zB4ZVnwxkizwO35/v8A==",
+    "MaterialDesignColors/5.3.0": {
+      "sha512": "2+gcPqbWB3f9vvpCXb7SMhObt9aYSIIIkycYjnctnq4smAfzflwTcMQbG3UjiUYKoTbAy4+RXO0tugLX33YhiA==",
       "type": "package",
-      "path": "materialdesigncolors/5.2.1",
+      "path": "materialdesigncolors/5.3.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "docs/README.md",
-        "images/MaterialDesignColors.Icon.png",
+        "MaterialDesign.Icon.png",
+        "README.md",
         "lib/net462/MaterialDesignColors.dll",
-        "lib/net462/MaterialDesignColors.pdb",
-        "lib/net6.0/MaterialDesignColors.dll",
-        "lib/net6.0/MaterialDesignColors.pdb",
-        "lib/net8.0/MaterialDesignColors.dll",
-        "lib/net8.0/MaterialDesignColors.pdb",
-        "materialdesigncolors.5.2.1.nupkg.sha512",
+        "lib/net8.0-windows7.0/MaterialDesignColors.dll",
+        "materialdesigncolors.5.3.0.nupkg.sha512",
         "materialdesigncolors.nuspec"
       ]
     },
-    "MaterialDesignThemes/5.2.1": {
-      "sha512": "x8JDqNHJcTLLxIoVts3w7AbSq5Zo0FXTw89XqPN7+n0EKqLXFwWsywiUn08HDyTGAmZVJqbQsWKxKWCI8qfWsQ==",
+    "MaterialDesignThemes/5.3.0": {
+      "sha512": "jIKeR2JzUGslVn2EU5bvAXj4EJpw3wf289VsTf0evtg/czFIomPswqBGfpO7In67rpFwQzR+E+/df/Q9i43a0Q==",
       "type": "package",
-      "path": "materialdesignthemes/5.2.1",
+      "path": "materialdesignthemes/5.3.0",
       "hasTools": true,
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
+        "MaterialDesign.Icon.png",
+        "README.md",
         "build/MaterialDesignThemes.targets",
         "build/Resources/Roboto/Roboto-Black.ttf",
         "build/Resources/Roboto/Roboto-BlackItalic.ttf",
@@ -358,70 +477,122 @@
         "build/Resources/Roboto/RobotoCondensed-Light.ttf",
         "build/Resources/Roboto/RobotoCondensed-LightItalic.ttf",
         "build/Resources/Roboto/RobotoCondensed-Regular.ttf",
-        "docs/README.md",
-        "images/MaterialDesignThemes.Icon.png",
+        "content/Resources/Noto/NotoSans-Bold.ttf",
+        "content/Resources/Noto/NotoSans-BoldItalic.ttf",
+        "content/Resources/Noto/NotoSans-Italic.ttf",
+        "content/Resources/Noto/NotoSans-Regular.ttf",
+        "content/Resources/Roboto/Roboto-Black.ttf",
+        "content/Resources/Roboto/Roboto-BlackItalic.ttf",
+        "content/Resources/Roboto/Roboto-Bold.ttf",
+        "content/Resources/Roboto/Roboto-BoldItalic.ttf",
+        "content/Resources/Roboto/Roboto-Italic.ttf",
+        "content/Resources/Roboto/Roboto-Light.ttf",
+        "content/Resources/Roboto/Roboto-LightItalic.ttf",
+        "content/Resources/Roboto/Roboto-Medium.ttf",
+        "content/Resources/Roboto/Roboto-MediumItalic.ttf",
+        "content/Resources/Roboto/Roboto-Regular.ttf",
+        "content/Resources/Roboto/Roboto-Thin.ttf",
+        "content/Resources/Roboto/Roboto-ThinItalic.ttf",
+        "content/Resources/Roboto/RobotoCondensed-Bold.ttf",
+        "content/Resources/Roboto/RobotoCondensed-BoldItalic.ttf",
+        "content/Resources/Roboto/RobotoCondensed-Italic.ttf",
+        "content/Resources/Roboto/RobotoCondensed-Light.ttf",
+        "content/Resources/Roboto/RobotoCondensed-LightItalic.ttf",
+        "content/Resources/Roboto/RobotoCondensed-Regular.ttf",
+        "contentFiles/any/net462/Resources/Noto/NotoSans-Bold.ttf",
+        "contentFiles/any/net462/Resources/Noto/NotoSans-BoldItalic.ttf",
+        "contentFiles/any/net462/Resources/Noto/NotoSans-Italic.ttf",
+        "contentFiles/any/net462/Resources/Noto/NotoSans-Regular.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Black.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-BlackItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Bold.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-BoldItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Italic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Light.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-LightItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Medium.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-MediumItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Regular.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-Thin.ttf",
+        "contentFiles/any/net462/Resources/Roboto/Roboto-ThinItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/RobotoCondensed-Bold.ttf",
+        "contentFiles/any/net462/Resources/Roboto/RobotoCondensed-BoldItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/RobotoCondensed-Italic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/RobotoCondensed-Light.ttf",
+        "contentFiles/any/net462/Resources/Roboto/RobotoCondensed-LightItalic.ttf",
+        "contentFiles/any/net462/Resources/Roboto/RobotoCondensed-Regular.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-Bold.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-BoldItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-Italic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Noto/NotoSans-Regular.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Black.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-BlackItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Bold.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-BoldItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Italic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Light.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-LightItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Medium.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-MediumItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Regular.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-Thin.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/Roboto-ThinItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Bold.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-BoldItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Italic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Light.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-LightItalic.ttf",
+        "contentFiles/any/net8.0-windows7.0/Resources/Roboto/RobotoCondensed-Regular.ttf",
         "lib/net462/MaterialDesignThemes.Wpf.dll",
-        "lib/net462/MaterialDesignThemes.Wpf.pdb",
         "lib/net462/MaterialDesignThemes.Wpf.xml",
-        "lib/net6.0/MaterialDesignThemes.Wpf.dll",
-        "lib/net6.0/MaterialDesignThemes.Wpf.pdb",
-        "lib/net6.0/MaterialDesignThemes.Wpf.xml",
-        "lib/net8.0/MaterialDesignThemes.Wpf.dll",
-        "lib/net8.0/MaterialDesignThemes.Wpf.pdb",
-        "lib/net8.0/MaterialDesignThemes.Wpf.xml",
-        "materialdesignthemes.5.2.1.nupkg.sha512",
+        "lib/net8.0-windows7.0/MaterialDesignThemes.Wpf.dll",
+        "lib/net8.0-windows7.0/MaterialDesignThemes.Wpf.xml",
+        "materialdesignthemes.5.3.0.nupkg.sha512",
         "materialdesignthemes.nuspec",
         "tools/VisualStudioToolsManifest.xml"
       ]
     },
-    "MaterialDesignThemes.MahApps/5.2.1": {
-      "sha512": "8lbnJKQjn3Ri6irNSl797AK3AqgtlYs7NjDsCXPYRhrua2ULb5qX2AY7F7vwpHDPRj8II+auW6trTxS0Im9iEw==",
+    "MaterialDesignThemes.MahApps/5.3.0": {
+      "sha512": "fqjTfASW3x5LjJshMfjYP2ieikRI+ziTPoYUMgFU23ZO1GlDbOYQAFmE9q+GEjC31XibqthyyXyrMGOv+Gu+eQ==",
       "type": "package",
-      "path": "materialdesignthemes.mahapps/5.2.1",
+      "path": "materialdesignthemes.mahapps/5.3.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "docs/README.md",
-        "images/MaterialDesignThemes.MahApps.Icon.png",
+        "MaterialDesign.Icon.png",
+        "README.md",
         "lib/net462/MaterialDesignThemes.MahApps.dll",
-        "lib/net462/MaterialDesignThemes.MahApps.pdb",
-        "lib/net6.0/MaterialDesignThemes.MahApps.dll",
-        "lib/net6.0/MaterialDesignThemes.MahApps.pdb",
-        "lib/net8.0/MaterialDesignThemes.MahApps.dll",
-        "lib/net8.0/MaterialDesignThemes.MahApps.pdb",
-        "materialdesignthemes.mahapps.5.2.1.nupkg.sha512",
+        "lib/net8.0-windows7.0/MaterialDesignThemes.MahApps.dll",
+        "materialdesignthemes.mahapps.5.3.0.nupkg.sha512",
         "materialdesignthemes.mahapps.nuspec"
       ]
     },
-    "Microsoft.Xaml.Behaviors.Wpf/1.1.39": {
-      "sha512": "8PZKqw9QOcu42xk8puY4P1+EXHL9YGOR9b7qhaYx5cILHul456H073tj99vyPcCt0W0781T9RwHqkx507ZyUpQ==",
+    "Microsoft.Xaml.Behaviors.Wpf/1.1.77": {
+      "sha512": "MCu674ZETgU18EbxfwIlRpUPJ02YbZenLsMCXTkpeA7KUBpXfFaOUDlEO+7UWu5AFnUoydg+aQENJkuaZPheMQ==",
       "type": "package",
-      "path": "microsoft.xaml.behaviors.wpf/1.1.39",
+      "path": "microsoft.xaml.behaviors.wpf/1.1.77",
       "hasTools": true,
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
-        "lib/net45/Design/Microsoft.Xaml.Behaviors.Design.dll",
-        "lib/net45/Microsoft.Xaml.Behaviors.dll",
-        "lib/net45/Microsoft.Xaml.Behaviors.pdb",
-        "lib/net45/Microsoft.Xaml.Behaviors.xml",
-        "lib/net5.0-windows7.0/Design/Microsoft.Xaml.Behaviors.DesignTools.dll",
-        "lib/net5.0-windows7.0/Microsoft.Xaml.Behaviors.dll",
-        "lib/net5.0-windows7.0/Microsoft.Xaml.Behaviors.pdb",
-        "lib/net5.0-windows7.0/Microsoft.Xaml.Behaviors.xml",
-        "lib/netcoreapp3.1/Design/Microsoft.Xaml.Behaviors.DesignTools.dll",
-        "lib/netcoreapp3.1/Microsoft.Xaml.Behaviors.dll",
-        "lib/netcoreapp3.1/Microsoft.Xaml.Behaviors.pdb",
-        "lib/netcoreapp3.1/Microsoft.Xaml.Behaviors.xml",
-        "microsoft.xaml.behaviors.wpf.1.1.39.nupkg.sha512",
+        "lib/net462/Design/Microsoft.Xaml.Behaviors.Design.dll",
+        "lib/net462/Design/Microsoft.Xaml.Behaviors.DesignTools.dll",
+        "lib/net462/Microsoft.Xaml.Behaviors.dll",
+        "lib/net462/Microsoft.Xaml.Behaviors.pdb",
+        "lib/net462/Microsoft.Xaml.Behaviors.xml",
+        "lib/net6.0-windows7.0/Design/Microsoft.Xaml.Behaviors.DesignTools.dll",
+        "lib/net6.0-windows7.0/Microsoft.Xaml.Behaviors.dll",
+        "lib/net6.0-windows7.0/Microsoft.Xaml.Behaviors.pdb",
+        "lib/net6.0-windows7.0/Microsoft.Xaml.Behaviors.xml",
+        "microsoft.xaml.behaviors.wpf.1.1.77.nupkg.sha512",
         "microsoft.xaml.behaviors.wpf.nuspec",
         "tools/Install.ps1"
       ]
     },
-    "OpenTAP/9.28.3": {
-      "sha512": "MM1/1CZz5+h1THZCFWNEM6YZrCJEbfFH7bz1KY05P5D+TWylOuYCMO40SmVBXtY/BLEabxUVXruAl/JWFfETTQ==",
+    "OpenTAP/9.31.0": {
+      "sha512": "epyljV25WDypPtKtmdZNt8fT8N0RF7nuC0lk5ATolRTrq/Cv4XemYgImI1rG2PgcM9rSNMTR1829BskCXWgWeQ==",
       "type": "package",
-      "path": "opentap/9.28.3",
+      "path": "opentap/9.31.0",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
@@ -429,79 +600,215 @@
         "build/Keysight.OpenTap.Sdk.MSBuild.dll",
         "build/OpenTap.props",
         "build/OpenTap.targets",
-        "build/payload/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
-        "build/payload/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
-        "build/payload/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
-        "build/payload/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
-        "build/payload/Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.dll.x64",
-        "build/payload/Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.source",
-        "build/payload/Dependencies/Microsoft.Bcl.AsyncInterfaces.1.0.0.0/Microsoft.Bcl.AsyncInterfaces.dll",
-        "build/payload/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
-        "build/payload/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
-        "build/payload/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
-        "build/payload/Dependencies/Mono.Cecil.0.10.1.0/Mono.Cecil.dll",
-        "build/payload/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
-        "build/payload/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
-        "build/payload/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
-        "build/payload/Dependencies/System.4.0.0.0/System.dll",
-        "build/payload/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
-        "build/payload/Dependencies/System.CodeDom.4.0.1.0/System.CodeDom.dll",
-        "build/payload/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
-        "build/payload/Dependencies/System.Collections.Immutable.1.2.3.0/System.Collections.Immutable.dll",
-        "build/payload/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
-        "build/payload/Dependencies/System.Linq.4.1.0.0/System.Linq.dll",
-        "build/payload/Dependencies/System.Memory.4.0.1.1/System.Memory.dll",
-        "build/payload/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
-        "build/payload/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
-        "build/payload/Dependencies/System.Reflection.Metadata.1.4.3.0/System.Reflection.Metadata.dll",
-        "build/payload/Dependencies/System.Runtime.CompilerServices.Unsafe.4.0.6.0/System.Runtime.CompilerServices.Unsafe.dll",
-        "build/payload/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
-        "build/payload/Dependencies/System.Text.Encodings.Web.4.0.5.1/System.Text.Encodings.Web.dll",
-        "build/payload/Dependencies/System.Text.Json.4.0.1.2/System.Text.Json.dll",
-        "build/payload/Dependencies/System.Threading.Tasks.Extensions.4.2.0.1/System.Threading.Tasks.Extensions.dll",
-        "build/payload/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
-        "build/payload/Dependencies/System.ValueTuple.4.0.3.0/System.ValueTuple.dll",
-        "build/payload/LICENSE.txt",
-        "build/payload/OpenTap.Package.dll",
-        "build/payload/OpenTap.Package.xml",
-        "build/payload/OpenTap.dll",
-        "build/payload/OpenTap.xml",
-        "build/payload/OpenTapApiReference.chm",
-        "build/payload/Packages/OpenTAP/OpenTap.Cli.dll",
-        "build/payload/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
-        "build/payload/Packages/OpenTAP/Tap.Upgrader.exe",
-        "build/payload/Packages/OpenTAP/tap.exe.new",
+        "build/docs/OpenTap.Package.xml",
+        "build/docs/OpenTap.xml",
+        "build/docs/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.xml",
+        "build/runtimes/linux-arm64/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
+        "build/runtimes/linux-arm64/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
         "build/runtimes/linux-arm64/Dependencies/LibGit2Sharp.0.27.0.0/libgit2-b7bad55.so.arm64",
+        "build/runtimes/linux-arm64/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
+        "build/runtimes/linux-arm64/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/Mono.Cecil.0.11.4.0/Mono.Cecil.dll",
+        "build/runtimes/linux-arm64/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
+        "build/runtimes/linux-arm64/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
+        "build/runtimes/linux-arm64/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
+        "build/runtimes/linux-arm64/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/System.Memory.4.0.1.2/System.Memory.dll",
+        "build/runtimes/linux-arm64/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
+        "build/runtimes/linux-arm64/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
+        "build/runtimes/linux-arm64/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
+        "build/runtimes/linux-arm64/OpenTap.Package.dll",
+        "build/runtimes/linux-arm64/OpenTap.dll",
+        "build/runtimes/linux-arm64/Packages/OpenTAP/LICENSE.txt",
+        "build/runtimes/linux-arm64/Packages/OpenTAP/OpenTap.Cli.dll",
+        "build/runtimes/linux-arm64/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
         "build/runtimes/linux-arm64/Packages/OpenTAP/package.xml",
         "build/runtimes/linux-arm64/tap",
         "build/runtimes/linux-arm64/tap.dll",
         "build/runtimes/linux-arm64/tap.runtimeconfig.json",
+        "build/runtimes/linux-x64/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
+        "build/runtimes/linux-x64/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
         "build/runtimes/linux-x64/Dependencies/LibGit2Sharp.0.27.0.0/libgit2-b7bad55.so.x64",
+        "build/runtimes/linux-x64/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
+        "build/runtimes/linux-x64/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/Mono.Cecil.0.11.4.0/Mono.Cecil.dll",
+        "build/runtimes/linux-x64/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
+        "build/runtimes/linux-x64/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
+        "build/runtimes/linux-x64/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
+        "build/runtimes/linux-x64/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/System.Memory.4.0.1.2/System.Memory.dll",
+        "build/runtimes/linux-x64/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
+        "build/runtimes/linux-x64/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
+        "build/runtimes/linux-x64/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
+        "build/runtimes/linux-x64/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
+        "build/runtimes/linux-x64/OpenTap.Package.dll",
+        "build/runtimes/linux-x64/OpenTap.dll",
+        "build/runtimes/linux-x64/Packages/OpenTAP/LICENSE.txt",
+        "build/runtimes/linux-x64/Packages/OpenTAP/OpenTap.Cli.dll",
+        "build/runtimes/linux-x64/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
         "build/runtimes/linux-x64/Packages/OpenTAP/package.xml",
         "build/runtimes/linux-x64/tap",
         "build/runtimes/linux-x64/tap.dll",
         "build/runtimes/linux-x64/tap.runtimeconfig.json",
+        "build/runtimes/macos-arm64/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
+        "build/runtimes/macos-arm64/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
         "build/runtimes/macos-arm64/Dependencies/LibGit2Sharp.0.27.0.0/libgit2-b7bad55.dylib.arm64",
+        "build/runtimes/macos-arm64/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
+        "build/runtimes/macos-arm64/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/Mono.Cecil.0.11.4.0/Mono.Cecil.dll",
+        "build/runtimes/macos-arm64/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
+        "build/runtimes/macos-arm64/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
+        "build/runtimes/macos-arm64/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
+        "build/runtimes/macos-arm64/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/System.Memory.4.0.1.2/System.Memory.dll",
+        "build/runtimes/macos-arm64/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
+        "build/runtimes/macos-arm64/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
+        "build/runtimes/macos-arm64/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
+        "build/runtimes/macos-arm64/OpenTap.Package.dll",
+        "build/runtimes/macos-arm64/OpenTap.dll",
+        "build/runtimes/macos-arm64/Packages/OpenTAP/LICENSE.txt",
+        "build/runtimes/macos-arm64/Packages/OpenTAP/OpenTap.Cli.dll",
+        "build/runtimes/macos-arm64/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
         "build/runtimes/macos-arm64/Packages/OpenTAP/package.xml",
         "build/runtimes/macos-arm64/tap",
         "build/runtimes/macos-arm64/tap.dll",
         "build/runtimes/macos-arm64/tap.runtimeconfig.json",
+        "build/runtimes/macos-x64/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
+        "build/runtimes/macos-x64/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
         "build/runtimes/macos-x64/Dependencies/LibGit2Sharp.0.27.0.0/libgit2-b7bad55.dylib.x64",
+        "build/runtimes/macos-x64/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
+        "build/runtimes/macos-x64/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/Mono.Cecil.0.11.4.0/Mono.Cecil.dll",
+        "build/runtimes/macos-x64/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
+        "build/runtimes/macos-x64/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
+        "build/runtimes/macos-x64/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
+        "build/runtimes/macos-x64/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/System.Memory.4.0.1.2/System.Memory.dll",
+        "build/runtimes/macos-x64/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
+        "build/runtimes/macos-x64/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
+        "build/runtimes/macos-x64/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
+        "build/runtimes/macos-x64/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
+        "build/runtimes/macos-x64/OpenTap.Package.dll",
+        "build/runtimes/macos-x64/OpenTap.dll",
+        "build/runtimes/macos-x64/Packages/OpenTAP/LICENSE.txt",
+        "build/runtimes/macos-x64/Packages/OpenTAP/OpenTap.Cli.dll",
+        "build/runtimes/macos-x64/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
         "build/runtimes/macos-x64/Packages/OpenTAP/package.xml",
         "build/runtimes/macos-x64/tap",
         "build/runtimes/macos-x64/tap.dll",
         "build/runtimes/macos-x64/tap.runtimeconfig.json",
+        "build/runtimes/win-x64/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
+        "build/runtimes/win-x64/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
         "build/runtimes/win-x64/Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.dll.x64",
+        "build/runtimes/win-x64/Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.source",
+        "build/runtimes/win-x64/Dependencies/Microsoft.Bcl.AsyncInterfaces.1.0.0.0/Microsoft.Bcl.AsyncInterfaces.dll",
+        "build/runtimes/win-x64/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
+        "build/runtimes/win-x64/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/Mono.Cecil.0.11.4.0/Mono.Cecil.dll",
+        "build/runtimes/win-x64/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
+        "build/runtimes/win-x64/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
+        "build/runtimes/win-x64/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
+        "build/runtimes/win-x64/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/System.Collections.Immutable.1.2.3.0/System.Collections.Immutable.dll",
+        "build/runtimes/win-x64/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/System.Linq.4.1.1.0/System.Linq.dll",
+        "build/runtimes/win-x64/Dependencies/System.Memory.4.0.1.1/System.Memory.dll",
+        "build/runtimes/win-x64/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
+        "build/runtimes/win-x64/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
+        "build/runtimes/win-x64/Dependencies/System.Reflection.Metadata.1.4.3.0/System.Reflection.Metadata.dll",
+        "build/runtimes/win-x64/Dependencies/System.Runtime.CompilerServices.Unsafe.4.0.6.0/System.Runtime.CompilerServices.Unsafe.dll",
+        "build/runtimes/win-x64/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
+        "build/runtimes/win-x64/Dependencies/System.Text.Encodings.Web.4.0.5.1/System.Text.Encodings.Web.dll",
+        "build/runtimes/win-x64/Dependencies/System.Text.Json.4.0.1.2/System.Text.Json.dll",
+        "build/runtimes/win-x64/Dependencies/System.Threading.Tasks.Extensions.4.2.0.1/System.Threading.Tasks.Extensions.dll",
+        "build/runtimes/win-x64/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
+        "build/runtimes/win-x64/OpenTap.Package.dll",
+        "build/runtimes/win-x64/OpenTap.dll",
+        "build/runtimes/win-x64/OpenTapApiReference.chm",
+        "build/runtimes/win-x64/Packages/OpenTAP/LICENSE.txt",
+        "build/runtimes/win-x64/Packages/OpenTAP/OpenTap.Cli.dll",
+        "build/runtimes/win-x64/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
+        "build/runtimes/win-x64/Packages/OpenTAP/Tap.Upgrader.dll",
+        "build/runtimes/win-x64/Packages/OpenTAP/Tap.Upgrader.exe",
+        "build/runtimes/win-x64/Packages/OpenTAP/Tap.Upgrader.runtimeconfig.json",
         "build/runtimes/win-x64/Packages/OpenTAP/package.xml",
+        "build/runtimes/win-x64/Packages/OpenTAP/tap.dll.new",
+        "build/runtimes/win-x64/Packages/OpenTAP/tap.exe.new",
+        "build/runtimes/win-x64/tap.dll",
         "build/runtimes/win-x64/tap.exe",
+        "build/runtimes/win-x64/tap.runtimeconfig.json",
+        "build/runtimes/win-x86/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
+        "build/runtimes/win-x86/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/LibGit2Sharp.0.27.0.0/LibGit2Sharp.dll",
         "build/runtimes/win-x86/Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.dll.x86",
+        "build/runtimes/win-x86/Dependencies/LibGit2Sharp.0.27.0.0/git2-b7bad55.source",
+        "build/runtimes/win-x86/Dependencies/Microsoft.Bcl.AsyncInterfaces.1.0.0.0/Microsoft.Bcl.AsyncInterfaces.dll",
+        "build/runtimes/win-x86/Dependencies/Microsoft.CSharp.4.0.4.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/Microsoft.CSharp.4.0.4.0/Microsoft.CSharp.dll",
+        "build/runtimes/win-x86/Dependencies/Mono.Cecil.0.10.1.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/Mono.Cecil.0.11.4.0/Mono.Cecil.dll",
+        "build/runtimes/win-x86/Dependencies/Newtonsoft.Json.13.0.0.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/Newtonsoft.Json.13.0.0.0/Newtonsoft.Json.dll",
+        "build/runtimes/win-x86/Dependencies/OpenTap.Repository.Client.4.17.0.0/OpenTap.Repository.Client.dll",
+        "build/runtimes/win-x86/Dependencies/System.Buffers.4.0.3.0/System.Buffers.dll",
+        "build/runtimes/win-x86/Dependencies/System.Collections.Immutable.1.2.3.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/System.Collections.Immutable.1.2.3.0/System.Collections.Immutable.dll",
+        "build/runtimes/win-x86/Dependencies/System.Linq.4.1.0.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/System.Linq.4.1.1.0/System.Linq.dll",
+        "build/runtimes/win-x86/Dependencies/System.Memory.4.0.1.1/System.Memory.dll",
+        "build/runtimes/win-x86/Dependencies/System.Numerics.Vectors.4.1.4.0/System.Numerics.Vectors.dll",
+        "build/runtimes/win-x86/Dependencies/System.Reflection.Metadata.1.4.3.0/LICENSE.txt",
+        "build/runtimes/win-x86/Dependencies/System.Reflection.Metadata.1.4.3.0/System.Reflection.Metadata.dll",
+        "build/runtimes/win-x86/Dependencies/System.Runtime.CompilerServices.Unsafe.4.0.6.0/System.Runtime.CompilerServices.Unsafe.dll",
+        "build/runtimes/win-x86/Dependencies/System.Security.Principal.Windows.5.0.0.0/System.Security.Principal.Windows.dll",
+        "build/runtimes/win-x86/Dependencies/System.Text.Encodings.Web.4.0.5.1/System.Text.Encodings.Web.dll",
+        "build/runtimes/win-x86/Dependencies/System.Text.Json.4.0.1.2/System.Text.Json.dll",
+        "build/runtimes/win-x86/Dependencies/System.Threading.Tasks.Extensions.4.2.0.1/System.Threading.Tasks.Extensions.dll",
+        "build/runtimes/win-x86/Dependencies/System.ValueTuple.4.0.3.0/LICENSE.txt",
+        "build/runtimes/win-x86/OpenTap.Package.dll",
+        "build/runtimes/win-x86/OpenTap.dll",
+        "build/runtimes/win-x86/OpenTapApiReference.chm",
+        "build/runtimes/win-x86/Packages/OpenTAP/LICENSE.txt",
+        "build/runtimes/win-x86/Packages/OpenTAP/OpenTap.Cli.dll",
+        "build/runtimes/win-x86/Packages/OpenTAP/OpenTap.Plugins.BasicSteps.dll",
+        "build/runtimes/win-x86/Packages/OpenTAP/Tap.Upgrader.dll",
+        "build/runtimes/win-x86/Packages/OpenTAP/Tap.Upgrader.exe",
+        "build/runtimes/win-x86/Packages/OpenTAP/Tap.Upgrader.runtimeconfig.json",
         "build/runtimes/win-x86/Packages/OpenTAP/package.xml",
+        "build/runtimes/win-x86/Packages/OpenTAP/tap.dll.new",
+        "build/runtimes/win-x86/Packages/OpenTAP/tap.exe.new",
+        "build/runtimes/win-x86/tap.dll",
         "build/runtimes/win-x86/tap.exe",
-        "lib/netstandard2.0/OpenTap.Package.dll",
-        "lib/netstandard2.0/OpenTap.Package.xml",
+        "build/runtimes/win-x86/tap.runtimeconfig.json",
         "lib/netstandard2.0/OpenTap.dll",
-        "lib/netstandard2.0/OpenTap.xml",
-        "opentap.9.28.3.nupkg.sha512",
+        "opentap.9.31.0.nupkg.sha512",
         "opentap.nuspec"
       ]
     },
@@ -542,13 +849,13 @@
     }
   },
   "projectFileDependencyGroups": {
-    "net8.0-windows7.0": [
+    "net9.0-windows7.0": [
       "AvalonEdit >= 6.3.1.120",
       "Emoji.Wpf >= 0.3.4",
-      "MaterialDesignColors >= 5.2.1",
-      "MaterialDesignThemes >= 5.2.1",
-      "MaterialDesignThemes.MahApps >= 5.2.1",
-      "OpenTAP >= 9.28.3"
+      "MaterialDesignColors >= 5.3.0",
+      "MaterialDesignThemes >= 5.3.0",
+      "MaterialDesignThemes.MahApps >= 5.3.0",
+      "OpenTAP >= 9.31.0"
     ]
   },
   "packageFolders": {
@@ -556,7 +863,7 @@
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
-    "version": "1.0.0",
+    "version": "0.0.1",
     "restore": {
       "projectUniqueName": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\FTS_OperatorGUI.csproj",
       "projectName": "FTS_OperatorGUI",
@@ -574,16 +881,15 @@
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
       "originalTargetFrameworks": [
-        "net8.0-windows"
+        "net9.0-windows"
       ],
       "sources": {
         "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
-        "https://api.nuget.org/v3/index.json": {},
-        "https://packagesource": {}
+        "https://api.nuget.org/v3/index.json": {}
       },
       "frameworks": {
-        "net8.0-windows7.0": {
-          "targetAlias": "net8.0-windows",
+        "net9.0-windows7.0": {
+          "targetAlias": "net9.0-windows",
           "projectReferences": {}
         }
       },
@@ -600,8 +906,8 @@
       "SdkAnalysisLevel": "9.0.300"
     },
     "frameworks": {
-      "net8.0-windows7.0": {
-        "targetAlias": "net8.0-windows",
+      "net9.0-windows7.0": {
+        "targetAlias": "net9.0-windows",
         "dependencies": {
           "AvalonEdit": {
             "target": "Package",
@@ -613,19 +919,19 @@
           },
           "MaterialDesignColors": {
             "target": "Package",
-            "version": "[5.2.1, )"
+            "version": "[5.3.0, )"
           },
           "MaterialDesignThemes": {
             "target": "Package",
-            "version": "[5.2.1, )"
+            "version": "[5.3.0, )"
           },
           "MaterialDesignThemes.MahApps": {
             "target": "Package",
-            "version": "[5.2.1, )"
+            "version": "[5.3.0, )"
           },
           "OpenTAP": {
             "target": "Package",
-            "version": "[9.28.3, )"
+            "version": "[9.31.0, )"
           }
         },
         "imports": [
@@ -647,7 +953,7 @@
             "privateAssets": "none"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.302/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.306/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

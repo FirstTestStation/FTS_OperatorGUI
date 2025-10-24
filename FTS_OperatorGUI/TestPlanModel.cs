@@ -1,142 +1,166 @@
 ﻿using FTS_OperatorGUI;
+using FTS_OperatorGUI.Services;
 using OpenTap;
+using OpenTap.Diagnostic;
 using System;
-using System.ComponentModel;
-using System.Windows;
-using System.Windows.Threading;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net.Quic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.IO;
-using System.Diagnostics;
-using System.Collections.ObjectModel;
-using System.Windows.Media;
 using System.Timers;
+using System.Windows;
 using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
-using System.Globalization;
 using System.Windows.Data;
-using System.Net.Quic;
-using OpenTap.Diagnostic;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Threading;
 using static System.Collections.Specialized.BitVector32;
-
 
 namespace FTS_OperatorGUI
 {
-    public static class AppSettings
-    {
-        public static bool EnableDebugLog { get; set; } = false;
-    }
-
-    public enum MessageType
-    {
-        Info,
-        Debug,
-        Warning,
-        Error,
-        Pass,
-        Fail
-    }
-
-    public class StatusMessage
-    {
-        public string Text { get; set; }
-        public MessageType Type { get; set; }
-        public Brush Color { get; set; }
-
-        public StatusMessage(string text, MessageType type)
-        {
-            Text = text;
-            Type = type;
-            Color = type switch
-            {
-                MessageType.Info => Brushes.CornflowerBlue,
-                MessageType.Debug => Brushes.Gray,
-                MessageType.Warning => Brushes.Orange,
-                MessageType.Error => Brushes.Red,
-                _ => Brushes.Black
-            };
-        }
-    }
-
-
-
-    public class VerdictToBrushConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (value == null)
-                return Brushes.Gray;  // Not run
-
-            if (value is bool passed)
-                return passed ? Brushes.Green : Brushes.Red;
-
-            return Brushes.Gray;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-            => throw new NotImplementedException();
-    }
-
- 
     public class TestPlanModel : INotifyPropertyChanged
     {
-
-        public ObservableCollection<StepInfo> PlanSteps { get; } = new ObservableCollection<StepInfo>();
+        public static TestPlanModel Instance { get; private set; }
+        public ObservableCollection<StepInfo> PlanSteps { get; } = new();
+        public ObservableCollection<StepInfo> FlatSteps { get; } = new();
         public ObservableCollection<StatusMessage> AllMessages { get; set; } = new();
         public ObservableCollection<StatusMessage> FilteredMessages { get; } = new();
+        public bool IsTapSettingsLoaded { get; set; } = false;
+
+        public ObservableCollection<StatusFilter> StatusFilters { get; } = new()
+        {
+            new StatusFilter { Emoji = "🟢", Label = "Pass", Count = 0, IsChecked = true },
+            new StatusFilter { Emoji = "❌", Label = "Fail", Count = 0, IsChecked = true },
+            new StatusFilter { Emoji = "🐞", Label = "Debug", Count = 0, IsChecked = false },
+            new StatusFilter { Emoji = "ℹ️", Label = "Info", Count = 0, IsChecked = false },
+            new StatusFilter { Emoji = "⚠️", Label = "Warning", Count = 0, IsChecked = true },
+            new StatusFilter { Emoji = "🚩", Label = "Error", Count = 0, IsChecked = true }
+        };
 
 
-        private DispatcherTimer _timer;           // <-- Needed
-        private DateTime _testStartTime;          // <-- Needed
+        private DispatcherTimer _timer;
+        private DateTime _testStartTime;
+        private CancellationTokenSource source;
+        private Verdict? _lastTestVerdict = null;
+        public string LastSerialNumber { get; set; } = null;
+
         public Action<string, Brush> MessageBus { get; set; }
 
-
         private string _testTime = "00:00:000";
+        public string TestTime
+        {
+            get => _testTime;
+            set { _testTime = value; RaisePropertyChanged(nameof(TestTime)); }
+        }
 
-        public ObservableCollection<StatusFilter> StatusFilters { get; }
-      = new ObservableCollection<StatusFilter>
-  {
-        new StatusFilter { Emoji = "✅", Label = "Pass", Count = 0, IsChecked = true },
-        new StatusFilter { Emoji = "❌", Label = "Fail", Count = 0, IsChecked = true },
-        new StatusFilter { Emoji = "🐞", Label = "Debug", Count = 0, IsChecked = false },
-        new StatusFilter { Emoji = "ℹ️", Label = "Info", Count = 0, IsChecked = false },
-        new StatusFilter { Emoji = "⚠️", Label = "Warning", Count = 0, IsChecked = true },
-        new StatusFilter { Emoji = "🛑", Label = "Error", Count = 0, IsChecked = true }
-
-  };
-
-
-        private string statusText;
+        private string _statusText;
         public string StatusText
         {
-            get => statusText;
+            get => _statusText;
+            set { _statusText = value; RaisePropertyChanged(nameof(StatusText)); }
+        }
+
+        private string _testPlanPath = "";
+        public string TestPlanPath
+        {
+            get => _testPlanPath;
             set
             {
-                statusText = value;
-                RaisePropertyChanged(nameof(StatusText));
-
+                _testPlanPath = value;
+                RaisePropertyChanged(nameof(TestPlanPath));
+                RaisePropertyChanged(nameof(TestPlanDisplayName));
+                RaisePropertyChanged(nameof(IsPlanLoaded));
             }
         }
 
-        // Add this property:
-        public bool IsPlanLoaded
+
+        public string DutSummary =>
+        Dut != null
+            ? (Dut.GetDefault<IDut>()?.ToString() ?? "Not Available")
+            : "Not Loaded";
+        public string InstrumentsSummary =>
+            Instruments != null && Instruments.Any()
+                ? string.Join(", ", Instruments.Select(i => i.Name))
+                : "None";
+
+        public string ConnectionsSummary =>
+            Connections != null
+                ? Connections.Count.ToString()
+                : "None";
+
+
+
+
+
+
+        private string _testSettingsPath = "";
+        public string TestSettingsPath
         {
-            get
+            get => _testSettingsPath;
+            set
             {
-                return !string.IsNullOrEmpty(TestPlanPath);
+                _testSettingsPath = value;
+                RaisePropertyChanged(nameof(TestSettingsPath));
+                RaisePropertyChanged(nameof(TestSettingsDisplayName));
             }
         }
-        public void UpdateFilteredMessages()
-        {
-            var filtered = AllMessages
-                .Where(m => StatusFilters.Any(f => f.Label == m.Type.ToString() && f.IsChecked))
-                .ToList();
 
-            FilteredMessages.Clear();
-            foreach (var msg in filtered)
-                FilteredMessages.Add(msg);
+        public string TestPlanDisplayName => string.IsNullOrEmpty(TestPlanPath) ? string.Empty : Path.GetFileName(TestPlanPath);
+
+        public string TestSettingsDisplayName => string.IsNullOrEmpty(TestSettingsPath) ? string.Empty : Path.GetFileName(TestSettingsPath);
+
+        public bool IsPlanLoaded => !string.IsNullOrEmpty(TestPlanPath);
+
+        private string _serialNumber = "";
+        public string SerialNumber
+        {
+            get => _serialNumber;
+            set
+            {
+                if (_serialNumber != value)
+                {
+                    _serialNumber = value?.Trim();
+                    RaisePropertyChanged(nameof(SerialNumber));
+                }
+            }
         }
+
+        private Verdict _planVerdict;
+        public Verdict PlanVerdict
+        {
+            get => _planVerdict;
+            set { _planVerdict = value; RaisePropertyChanged(nameof(PlanVerdict)); }
+        }
+
+
+
+
+        private bool _testPlanRunning;
+        public bool TestPlanRunning
+        {
+            get => _testPlanRunning;
+            set
+            {
+                _testPlanRunning = value;
+                RaisePropertyChanged(nameof(TestPlanRunning));
+                if (_testPlanRunning) StartTimer();
+                else StopTimer();
+            }
+        }
+
+        private string _settingUsedPath;
+        public string SettingUsedPath
+        {
+            get => _settingUsedPath;
+            set { _settingUsedPath = value; RaisePropertyChanged(nameof(SettingUsedPath)); }
+        }
+
+   
 
         private TestPlan _loadedTestPlan;
         public TestPlan LoadedTestPlan
@@ -154,8 +178,41 @@ namespace FTS_OperatorGUI
         }
 
 
+        public DutSettings Dut { get; private set; }
+        public ConnectionSettings Connections { get; private set; }
+        public InstrumentSettings Instruments { get; private set; }
 
-        // Call UpdateFilteredMessages when filters change
+
+        public void LoadTapSettings(string path)
+        {
+            var loader = new FTS_OperatorGUI.Services.LoadSetting();
+            loader.LoadFromTapSettings(path);
+            TestSettingsPath = loader.TestSettingsPath;
+
+            Dut = loader.Dut;
+            Connections = loader.Connections;
+            Instruments = loader.Instruments;
+
+            RaisePropertyChanged(nameof(Dut));
+            RaisePropertyChanged(nameof(Connections));
+            RaisePropertyChanged(nameof(Instruments));
+            RaisePropertyChanged(nameof(DutSummary));
+            RaisePropertyChanged(nameof(ConnectionsSummary));
+            RaisePropertyChanged(nameof(InstrumentsSummary));
+
+        }
+
+
+
+
+        public ObservableCollection<string> AvailableSettings { get; set; } = new();
+
+        public TestPlanModel()
+        {
+            Instance = this;
+            PlanVerdict = Verdict.Inconclusive;
+        }
+
         public void Initialize()
         {
             foreach (var filter in StatusFilters)
@@ -168,6 +225,18 @@ namespace FTS_OperatorGUI
             }
         }
 
+
+        public void UpdateFilteredMessages()
+        {
+            var filtered = AllMessages.Where(m => StatusFilters.Any(f => f.Label == m.Type.ToString() && f.IsChecked)).ToList();
+            FilteredMessages.Clear();
+            foreach (var msg in filtered)
+                FilteredMessages.Add(msg);
+        }
+
+      
+
+
         public void AppendStatusMessage(string message, MessageType type = MessageType.Info)
         {
             var msg = new StatusMessage(message, type);
@@ -176,126 +245,34 @@ namespace FTS_OperatorGUI
 
 
 
-        public string TestPlanDisplayName =>
-        string.IsNullOrEmpty(TestPlanPath) ? string.Empty : Path.GetFileName(TestPlanPath);
-
-        private string _testPlanPath = ""; // Initialize with an empty string to avoid null reference issues
-        public string TestPlanPath
-        {
-
-            get => _testPlanPath;
-            set
-            {
-                _testPlanPath = value;
-                RaisePropertyChanged(nameof(TestPlanPath));
-                RaisePropertyChanged(nameof(TestPlanDisplayName));
-            }
-        }
-
-        private string _serialNumber = "";
-        public string SerialNumber
-        {
-            get => _serialNumber;
-            set
-            {
-                _serialNumber = value;
-                RaisePropertyChanged(nameof(SerialNumber));
-            }
-        }
-
-        private Verdict planVerdict;
-        public Verdict PlanVerdict
-        {
-            get => planVerdict;
-            set
-            {
-                planVerdict = value;
-                RaisePropertyChanged(nameof(PlanVerdict));
-            }
-        }
-
-
-        private bool _testPlanRunning = false;
-
-        public bool TestPlanRunning
-        {
-            get => _testPlanRunning;
-            set
-            {
-                if (_testPlanRunning != value)
-                {
-                    _testPlanRunning = value;
-                    RaisePropertyChanged(nameof(TestPlanRunning));
-                    if (_testPlanRunning)
-                        StartTimer();
-                    else
-                        StopTimer();
-                }
-            }
-        }
-
-        public string TestTime
-        {
-            get => _testTime;
-            set
-            {
-                if (_testTime != value)
-                {
-                    _testTime = value;
-                    RaisePropertyChanged(nameof(TestTime));
-                }
-            }
-        }
-
         private void StartTimer()
         {
             _testStartTime = DateTime.Now;
-
             Application.Current.Dispatcher.Invoke(() =>
             {
-                if (_timer == null)
-                {
-                    _timer = new DispatcherTimer();
-                    _timer.Interval = TimeSpan.FromSeconds(1);
-                    _timer.Tick += Timer_Tick;
-                }
+                _timer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _timer.Tick += Timer_Tick;
                 _timer.Start();
             });
         }
 
-
-        private void StopTimer()
-        {
-            _timer?.Stop();
-        }
+        private void StopTimer() => _timer?.Stop();
 
         private void Timer_Tick(object sender, EventArgs e)
         {
             var elapsed = DateTime.Now - _testStartTime;
             TestTime = elapsed.ToString(@"mm\:ss\:fff");
-
-
         }
-
-        private CancellationTokenSource source;
-
-
 
         public void RunTestPlan(IEnumerable<ResultListener> listeners, Action onComplete = null)
         {
             Task.Run(async () =>
             {
-   
-
                 SessionLogs.Initialize("SessionLogs/OperatorGUI.txt");
-                OpenTap.TraceSource tapTrace = OpenTap.Log.CreateSource("TestResult");
+                var tapTrace = OpenTap.Log.CreateSource("TestResult");
                 tapTrace.TraceEvent(LogEventType.Information, 0, "OpenTAP TraceSource is working!");
 
-
-                try
-                {
-                    await PluginManager.SearchAsync().ConfigureAwait(false);
-                }
+                try { await PluginManager.SearchAsync().ConfigureAwait(false); }
                 catch (Exception ex)
                 {
                     if (AppSettings.EnableDebugLog)
@@ -309,125 +286,131 @@ namespace FTS_OperatorGUI
                 }
 
                 TestPlan testPlan;
-                try
-                {
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"TestPlanPath: {TestPlanPath}");
-                    testPlan = TestPlan.Load(TestPlanPath);
-                }
-                catch (OpenTap.TestPlan.PlanLoadException ex)
+                try { testPlan = TestPlan.Load(TestPlanPath); }
+                catch (TestPlan.PlanLoadException ex)
                 {
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         StatusText = $"Failed to load test plan: {ex.Message}";
                         TestPlanRunning = false;
                     });
-                    if (AppSettings.EnableDebugLog)
-                        if (AppSettings.EnableDebugLog)
-                            Debug.WriteLine(ex.ToString());
                     return;
                 }
 
                 Application.Current.Dispatcher.Invoke(() =>
                 {
+                    if (_lastTestVerdict == Verdict.Pass)
+                    {
+                        if (Application.Current.MainWindow is MainWindow mw &&
+                            mw.DataContext is TestPlanModel model)
+                        {
+                            model.AllMessages.Clear();
+                            model.FilteredMessages.Clear();
+                            foreach (var filter in model.StatusFilters)
+                                filter.Count = 0;
+
+                            // Clear StatusBox text
+                            mw.StatusBox.Text = string.Empty;
+                            mw.StatusBox.ScrollToHome();
+                        }
+                    }
                     PlanVerdict = Verdict.Inconclusive;
                     TestPlanRunning = true;
                 });
 
                 source = new CancellationTokenSource();
-
                 foreach (var listener in listeners)
-                {
                     if (listener is ILogListener logListener)
                         OpenTap.Log.AddListener(logListener);
-                }
 
                 var metaData = new List<ResultParameter>
-        {
-            new ResultParameter("", "SN", SerialNumber, new MetaDataAttribute(false, "SN"))
-        };
-
+                {
+                    new ResultParameter("", "SN", SerialNumber, new MetaDataAttribute(false, "SN"))
+                };
                 try
                 {
-                    TestPlanRun run = await testPlan.ExecuteAsync(listeners, metaData, null, source.Token)
-                                                    .ConfigureAwait(false);
+                    var run = await testPlan.ExecuteAsync(listeners, metaData, null, source.Token).ConfigureAwait(false);
 
+                    // Update PlanVerdict on UI thread
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         PlanVerdict = run.Verdict;
+                        // Save last verdict to decide if StatusBos is cleared or not
+                        _lastTestVerdict = run.Verdict;
+
+                        // ✅ Call OnTestCompleted here with the final verdict
+                        OnTestCompleted(run.Verdict);
                     });
                 }
                 catch (Exception ex)
                 {
                     if (AppSettings.EnableDebugLog)
                         Debug.WriteLine($"Test plan execution failed: {ex.Message}");
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        StatusText = "Test plan execution error.";
-                    });
+                    Application.Current.Dispatcher.Invoke(() => StatusText = "Test plan execution error.");
                 }
                 finally
                 {
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         TestPlanRunning = false;
-                        onComplete?.Invoke(); // ✅ Notify the UI that we're done
-
-                        TimeSpan duration = DateTime.Now - _testStartTime; // <-- This is total time
-                        string verdictText = PlanVerdict.ToString().ToUpper();
-                        string summary = $"✅ Test completed in {duration.TotalSeconds:F3} seconds. Status is {verdictText}.";
-                        // ✅ Set color based on verdict
-                        Brush verdictBrush = verdictText switch
+                        onComplete?.Invoke();
+                        var duration = DateTime.Now - _testStartTime;
+                        var summary = $"Test completed in {duration.TotalSeconds:F3}s. Status: {PlanVerdict.ToString().ToUpper()}";
+                        var brush = PlanVerdict switch
                         {
-                            "PASS" => Brushes.Green,
-                            "FAIL" => Brushes.Red,
-                            "ABORTED" => Brushes.Orange,
+                            Verdict.Pass => Brushes.Green,
+                            Verdict.Fail => Brushes.Red,
+                            Verdict.Aborted => Brushes.Orange,
+                            Verdict.Error => Brushes.Magenta,
                             _ => Brushes.Black
                         };
-
-                        // ✅ Send message + color to MainWindow
-                        MessageBus?.Invoke(summary, verdictBrush);
+                        MessageBus?.Invoke(summary, brush);
                     });
 
-                    // ✅ Cleanup: Remove log listeners
                     foreach (var listener in listeners)
-                    {
                         if (listener is ILogListener logListener)
                             OpenTap.Log.RemoveListener(logListener);
-                    }
                 }
             });
         }
 
 
+        public void AbortTestPlan() => source?.Cancel();
 
-        public void AbortTestPlan()
+        public void OnTestCompleted(Verdict result)
         {
-            source?.Cancel();
+            if (Application.Current.MainWindow is MainWindow mw &&
+                mw.DataContext is TestPlanModel model)
+            {
+                if (result == Verdict.Pass)
+                {
+                    Debug.WriteLine("Test passed → clearing serial number.");
+                    LastSerialNumber = null;
+                    model.SerialNumber = string.Empty; // update binding
+                }
+                else if (result == Verdict.Fail)
+                {
+                    Debug.WriteLine($"Test failed → retaining serial number: {LastSerialNumber}");
+                    // Keep LastSerialNumber for re-test
+                }
+            }
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
 
-        public void RaisePropertyChanged(string propertyName)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
+
 
         public void LoadStepInfo()
         {
             PlanSteps.Clear();
-
-            if (!File.Exists(TestPlanPath))
-                return;
+            if (!File.Exists(TestPlanPath)) return;
 
             try
             {
                 var plan = TestPlan.Load(TestPlanPath);
-                int stepCounter = 1;  // Declare here
-
+                int stepCounter = 1;
                 foreach (var step in plan.Steps)
                 {
-                    var stepInfo = CreateStepInfoRecursive(step, ref stepCounter);  // Pass by ref
+                    var stepInfo = CreateStepInfoRecursive(step, ref stepCounter);
                     PlanSteps.Add(stepInfo);
                 }
             }
@@ -444,51 +427,36 @@ namespace FTS_OperatorGUI
             {
                 Name = step.Name,
                 StepType = step.GetType().Name,
-                StepNumber = stepCounter++   // Increment stepCounter here
+                StepNumber = stepCounter++
             };
 
             var childrenProp = step.GetType().GetProperty("ChildTestStep") ?? step.GetType().GetProperty("ChildTestSteps");
-            if (childrenProp != null)
+            if (childrenProp?.GetValue(step) is IEnumerable<ITestStep> children)
             {
-                var children = childrenProp.GetValue(step) as IEnumerable<ITestStep>;
-                if (children != null)
-                {
-                    foreach (var child in children)
-                    {
-                        stepInfo.Children.Add(CreateStepInfoRecursive(child, ref stepCounter));  // Pass ref again
-                    }
-                }
+                foreach (var child in children)
+                    stepInfo.Children.Add(CreateStepInfoRecursive(child, ref stepCounter));
             }
 
             return stepInfo;
         }
 
-
         public void LoadPreviousLogMessages()
         {
-            // Replace the problematic line with the following code:  
             string logFilePath = Path.Combine(SessionLogs.GetSessionLogFilePath(), "OperatorGUI.txt");
+            if (!File.Exists(logFilePath)) return;
 
-            if (File.Exists(logFilePath))
+            var lines = File.ReadAllLines(logFilePath);
+            foreach (var line in lines)
             {
-                var lines = File.ReadAllLines(logFilePath);
-                foreach (var line in lines)
-                {
-                    // Filter or classify log level (optional)
-                    var type = MessageType.Info;
-                    if (line.Contains("Error")) type = MessageType.Error;
-                    else if (line.Contains("Warning")) type = MessageType.Warning;
-                    else if (line.Contains("Debug")) type = MessageType.Debug;
-
-                    AppendStatusMessage(line, type); // Adds to AllMessages and refreshes the StatusBox
-                }
+                var type = MessageType.Info;
+                if (line.Contains("Error")) type = MessageType.Error;
+                else if (line.Contains("Warning")) type = MessageType.Warning;
+                else if (line.Contains("Debug")) type = MessageType.Debug;
+                AppendStatusMessage(line, type);
             }
         }
 
-
-
-
-
-
+        public event PropertyChangedEventHandler PropertyChanged;
+        public void RaisePropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
 <Project ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <ImportGroup Condition=" '$(TargetFramework)' == 'net8.0-windows' AND '$(ExcludeRestorePackageImports)' != 'true' ">
-    <Import Project="$(NuGetPackageRoot)opentap\9.28.3\build\OpenTap.targets" Condition="Exists('$(NuGetPackageRoot)opentap\9.28.3\build\OpenTap.targets')" />
-    <Import Project="$(NuGetPackageRoot)materialdesignthemes\5.2.1\build\MaterialDesignThemes.targets" Condition="Exists('$(NuGetPackageRoot)materialdesignthemes\5.2.1\build\MaterialDesignThemes.targets')" />
+  <ImportGroup Condition=" '$(TargetFramework)' == 'net9.0-windows' AND '$(ExcludeRestorePackageImports)' != 'true' ">
+    <Import Project="$(NuGetPackageRoot)opentap\9.31.0\build\OpenTap.targets" Condition="Exists('$(NuGetPackageRoot)opentap\9.31.0\build\OpenTap.targets')" />
+    <Import Project="$(NuGetPackageRoot)materialdesignthemes\5.3.0\build\MaterialDesignThemes.targets" Condition="Exists('$(NuGetPackageRoot)materialdesignthemes\5.3.0\build\MaterialDesignThemes.targets')" />
   </ImportGroup>
 </Project>

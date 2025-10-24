@@ -6,31 +6,28 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+
+                <!-- Bundled theme: defines Primary/Secondary colors -->
                 <materialDesign:BundledTheme BaseTheme="Light"
                                              PrimaryColor="Teal"
-                                             SecondaryColor="Blue" />
-                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign2.Defaults.xaml" />
-                <ResourceDictionary Source="ButtonStyles.xaml"/>
-                <ResourceDictionary Source="DarkTheme.xaml"/>
-                <ResourceDictionary Source="LightTheme.xaml"/>
+                                             SecondaryColor="Lime" />
+
+                <!-- Material Design defaults (controls, brushes, etc.) -->
+                <ResourceDictionary Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
+
+
+                <!-- Your custom styles must come after -->
+                <ResourceDictionary Source="ButtonStyles.xaml" />
+
             </ResourceDictionary.MergedDictionaries>
+          
 
-            <!-- Optional: set default font for all text elements -->
+
+            <!-- Example: set global TextBlock style -->
             <Style TargetType="{x:Type TextBlock}">
-                <Setter Property="FontFamily" Value="Calibri"/>
-                <Setter Property="FontSize" Value="14"/>
+                <Setter Property="FontFamily" Value="Calibri" />
+                <Setter Property="FontSize" Value="14" />
             </Style>
-         
-
         </ResourceDictionary>
     </Application.Resources>
 </Application>
-
-
-
-
-
-
-    
-    
-    
