@@ -2,21 +2,23 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFrameworks>net9.0-windows</TargetFrameworks>
+    <TargetFramework>net9.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+
+    <!-- Application icon -->
+    <ApplicationIcon>Assets\Icons\Fts.ico</ApplicationIcon>
+
+    <!-- Version -->
+    <Version>1.0.0</Version>
+
+    <!-- Optional: disable accessibility analysis -->
+    <RunAccessibilityChecks>false</RunAccessibilityChecks>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <Version>0.0.1</Version>
-  </PropertyGroup>
 
-  <ItemGroup>
-    <None Remove="FTS_logo.png" />
-    <None Remove="logo.png" />
-  </ItemGroup>
-
+  <!-- Packages -->
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <PackageReference Include="Emoji.Wpf" Version="0.3.4" />
@@ -26,38 +28,46 @@
     <PackageReference Include="OpenTAP" Version="9.31.0" />
   </ItemGroup>
 
+
+  <!-- APPLICATION ICON (correct, no duplicates) -->
   <ItemGroup>
-    <Reference Include="InterconnectIOBox">
-      <HintPath>bin\Debug\net8.0-windows\Packages\OpenTAP_IOBox\InterconnectIOBox.dll</HintPath>
-    </Reference>
+    <Resource Include="Assets\Icons\Fts.ico" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Resource Include="logo.png">
-      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
-    </Resource>
-  </ItemGroup>
 
+  <!-- XAML BUILD FIXES FOR SPECIAL FILES -->
   <ItemGroup>
-    <Compile Update="CustomMessageBox.xaml.cs">
-      <Generator>MSBuild:Compile</Generator>
-    </Compile>
-    <Compile Update="PictureInstructionControl.xaml.cs">
-      <SubType>Code</SubType>
-    </Compile>
+    <!-- Settings -->
     <Compile Update="Settings.Designer.cs">
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-      <AutoGen>True</AutoGen>
+      <DesignTimeSharedInput>true</DesignTimeSharedInput>
+      <AutoGen>true</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
     </Compile>
-  </ItemGroup>
 
-  <ItemGroup>
     <None Update="Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
     </None>
   </ItemGroup>
 
-</Project>
 
+  <!-- RESOURCES: Automatically copy images from Assets -->
+  <ItemGroup>
+    <None Update="Assets\Images\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+
+    <None Update="Assets\Styles\**\*.xaml">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+
+  <!-- If you keep the old 'Logo' folder -->
+  <ItemGroup>
+    <None Update="Logo\**\*.*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>

@@ -1,36 +1,24 @@
-﻿using FTS_OperatorGUI;
-using FTS_OperatorGUI.Services;
-using OpenTap;
+﻿using OpenTap;
 using OpenTap.Diagnostic;
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
-using System.Net.Quic;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Timers;
 using System.Windows;
-using System.Windows.Controls.Primitives;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Media;
 using System.Windows.Threading;
-using static System.Collections.Specialized.BitVector32;
+using static FTS_OperatorGUI.StepResultListener;
 
 namespace FTS_OperatorGUI
 {
     public class TestPlanModel : INotifyPropertyChanged
     {
-        public static TestPlanModel Instance { get; private set; }
+        public static TestPlanModel? Instance { get; private set; }
         public ObservableCollection<StepInfo> PlanSteps { get; } = new();
         public ObservableCollection<StepInfo> FlatSteps { get; } = new();
         public ObservableCollection<StatusMessage> AllMessages { get; set; } = new();
         public ObservableCollection<StatusMessage> FilteredMessages { get; } = new();
         public bool IsTapSettingsLoaded { get; set; } = false;
+
 
         public ObservableCollection<StatusFilter> StatusFilters { get; } = new()
         {
@@ -43,13 +31,15 @@ namespace FTS_OperatorGUI
         };
 
 
-        private DispatcherTimer _timer;
-        private DateTime _testStartTime;
-        private CancellationTokenSource source;
-        private Verdict? _lastTestVerdict = null;
-        public string LastSerialNumber { get; set; } = null;
 
-        public Action<string, Brush> MessageBus { get; set; }
+
+        private DispatcherTimer? _timer;
+        private DateTime _testStartTime;
+        private CancellationTokenSource? source;
+        private Verdict? _lastTestVerdict = null;
+        public string? LastSerialNumber { get; set; } = null;
+
+        public Action<DateTime, LogLevel, string, string>? MessageBus { get; set; }
 
         private string _testTime = "00:00:000";
         public string TestTime
@@ -58,7 +48,7 @@ namespace FTS_OperatorGUI
             set { _testTime = value; RaisePropertyChanged(nameof(TestTime)); }
         }
 
-        private string _statusText;
+        private string _statusText = string.Empty;
         public string StatusText
         {
             get => _statusText;
@@ -116,8 +106,8 @@ namespace FTS_OperatorGUI
 
         public bool IsPlanLoaded => !string.IsNullOrEmpty(TestPlanPath);
 
-        private string _serialNumber = "";
-        public string SerialNumber
+        private string? _serialNumber = "";
+        public string? SerialNumber
         {
             get => _serialNumber;
             set
@@ -148,22 +138,31 @@ namespace FTS_OperatorGUI
             {
                 _testPlanRunning = value;
                 RaisePropertyChanged(nameof(TestPlanRunning));
-                if (_testPlanRunning) StartTimer();
-                else StopTimer();
+
+                if (_testPlanRunning)
+                {
+                    ResetTimer();     // <<— NEW: force time to 0 immediately
+                    StartTimer();
+                }
+                else
+                {
+                    StopTimer();
+                }
             }
         }
 
-        private string _settingUsedPath;
+
+        private string _settingUsedPath = string.Empty;
         public string SettingUsedPath
         {
             get => _settingUsedPath;
             set { _settingUsedPath = value; RaisePropertyChanged(nameof(SettingUsedPath)); }
         }
 
-   
 
-        private TestPlan _loadedTestPlan;
-        public TestPlan LoadedTestPlan
+
+        private TestPlan? _loadedTestPlan;
+        public TestPlan? LoadedTestPlan
         {
             get => _loadedTestPlan;
             set
@@ -178,20 +177,21 @@ namespace FTS_OperatorGUI
         }
 
 
-        public DutSettings Dut { get; private set; }
-        public ConnectionSettings Connections { get; private set; }
-        public InstrumentSettings Instruments { get; private set; }
+        public DutSettings? Dut { get; private set; }
+        public ConnectionSettings? Connections { get; private set; }
+        public InstrumentSettings? Instruments { get; private set; }
+
 
 
         public void LoadTapSettings(string path)
         {
             var loader = new FTS_OperatorGUI.Services.LoadSetting();
             loader.LoadFromTapSettings(path);
-            TestSettingsPath = loader.TestSettingsPath;
+            TestSettingsPath = loader.TestSettingsPath!;
 
-            Dut = loader.Dut;
-            Connections = loader.Connections;
-            Instruments = loader.Instruments;
+            Dut = loader.Dut!;
+            Connections = loader.Connections!;
+            Instruments = loader.Instruments!;
 
             RaisePropertyChanged(nameof(Dut));
             RaisePropertyChanged(nameof(Connections));
@@ -234,7 +234,7 @@ namespace FTS_OperatorGUI
                 FilteredMessages.Add(msg);
         }
 
-      
+
 
 
         public void AppendStatusMessage(string message, MessageType type = MessageType.Info)
@@ -250,25 +250,43 @@ namespace FTS_OperatorGUI
             _testStartTime = DateTime.Now;
             Application.Current.Dispatcher.Invoke(() =>
             {
-                _timer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _timer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
                 _timer.Tick += Timer_Tick;
-                _timer.Start();
+                _timer?.Start();
             });
         }
+        public void ResetTimer()
+        {
+            _testStartTime = DateTime.Now;
+
+            // Force immediate UI update
+            RaisePropertyChanged(nameof(TestTime));
+        }
+
+
+
 
         private void StopTimer() => _timer?.Stop();
 
-        private void Timer_Tick(object sender, EventArgs e)
+        private void Timer_Tick(object? sender, EventArgs e)
         {
             var elapsed = DateTime.Now - _testStartTime;
             TestTime = elapsed.ToString(@"mm\:ss\:fff");
         }
 
-        public void RunTestPlan(IEnumerable<ResultListener> listeners, Action onComplete = null)
+   
+
+
+
+        public void RunTestPlan(IEnumerable<ResultListener> listeners, Action? onComplete = null)
         {
+
+
+            ResultListenerHelper.ConfigureResultListeners(); // Call to initialize and set the global path
+
             Task.Run(async () =>
             {
-                SessionLogs.Initialize("SessionLogs/OperatorGUI.txt");
+                // SessionLogs.Initialize("SessionLogs/OperatorGUI.txt");
                 var tapTrace = OpenTap.Log.CreateSource("TestResult");
                 tapTrace.TraceEvent(LogEventType.Information, 0, "OpenTAP TraceSource is working!");
 
@@ -299,11 +317,11 @@ namespace FTS_OperatorGUI
 
                 Application.Current.Dispatcher.Invoke(() =>
                 {
-                    if (_lastTestVerdict == Verdict.Pass)
-                    {
+
                         if (Application.Current.MainWindow is MainWindow mw &&
                             mw.DataContext is TestPlanModel model)
                         {
+                            ResetStepStatuses(model.FlatSteps); // Use your top-level step collection
                             model.AllMessages.Clear();
                             model.FilteredMessages.Clear();
                             foreach (var filter in model.StatusFilters)
@@ -313,7 +331,7 @@ namespace FTS_OperatorGUI
                             mw.StatusBox.Text = string.Empty;
                             mw.StatusBox.ScrollToHome();
                         }
-                    }
+                    
                     PlanVerdict = Verdict.Inconclusive;
                     TestPlanRunning = true;
                 });
@@ -325,8 +343,10 @@ namespace FTS_OperatorGUI
 
                 var metaData = new List<ResultParameter>
                 {
-                    new ResultParameter("", "SN", SerialNumber, new MetaDataAttribute(false, "SN"))
+                    new("", "SN", SerialNumber, new MetaDataAttribute(false, "SN"))
                 };
+
+
                 try
                 {
                     var run = await testPlan.ExecuteAsync(listeners, metaData, null, source.Token).ConfigureAwait(false);
@@ -338,8 +358,7 @@ namespace FTS_OperatorGUI
                         // Save last verdict to decide if StatusBos is cleared or not
                         _lastTestVerdict = run.Verdict;
 
-                        // ✅ Call OnTestCompleted here with the final verdict
-                        OnTestCompleted(run.Verdict);
+
                     });
                 }
                 catch (Exception ex)
@@ -354,18 +373,30 @@ namespace FTS_OperatorGUI
                     {
                         TestPlanRunning = false;
                         onComplete?.Invoke();
+
+
                         var duration = DateTime.Now - _testStartTime;
-                        var summary = $"Test completed in {duration.TotalSeconds:F3}s. Status: {PlanVerdict.ToString().ToUpper()}";
-                        var brush = PlanVerdict switch
-                        {
-                            Verdict.Pass => Brushes.Green,
-                            Verdict.Fail => Brushes.Red,
-                            Verdict.Aborted => Brushes.Orange,
-                            Verdict.Error => Brushes.Magenta,
-                            _ => Brushes.Black
-                        };
-                        MessageBus?.Invoke(summary, brush);
+                        var finalVerdict = PlanVerdict;
+
+
+                        var timestamp = DateTime.Now;
+                        var source = "Total";
+
+                        //  var level = LogLevel.Summary;
+                        var level = ConvertVerdictToLogLevel(finalVerdict);
+                        var summaryMessage = $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {finalVerdict.ToString().ToUpper()}";
+
+                        MessageBus?.Invoke(
+                            timestamp,
+                            level,
+                            source,
+                            summaryMessage
+                        );
+
+                        OnTestCompleted(finalVerdict);
                     });
+
+
 
                     foreach (var listener in listeners)
                         if (listener is ILogListener logListener)
@@ -374,14 +405,87 @@ namespace FTS_OperatorGUI
             });
         }
 
+        // Recursive reset for all StepInfo objects
+        public void ResetStepStatuses(IEnumerable<StepInfo> steps)
+        {
+            foreach (var step in steps)
+            {
+                step.TestStatus = null; // Reset status -> triggers IconSymbol update
+
+                // If the step has children, reset them too
+                if (step.Children != null && step.Children.Any())
+                {
+                    ResetStepStatuses(step.Children);
+                }
+            }
+        }
+
+
+
+
+        private static LogLevel ConvertVerdictToLogLevel(OpenTap.Verdict verdict)
+        {
+            return verdict switch
+            {
+                OpenTap.Verdict.Pass => LogLevel.Pass,
+                OpenTap.Verdict.Fail => LogLevel.Fail,
+                OpenTap.Verdict.Aborted => LogLevel.Abort,
+                OpenTap.Verdict.Error => LogLevel.Error,
+                _ => LogLevel.Info
+            };
+        }
+
+
+
+        public void ResetStatusFilterCounters()
+        {
+            foreach (var filter in StatusFilters)
+            {
+                filter.Count = 0;
+            }
+        }
+
 
         public void AbortTestPlan() => source?.Cancel();
 
+
         public void OnTestCompleted(Verdict result)
         {
+
             if (Application.Current.MainWindow is MainWindow mw &&
-                mw.DataContext is TestPlanModel model)
+                mw.DataContext is TestPlanModel model && !string.IsNullOrWhiteSpace(model.SerialNumber))
             {
+                string fullCsvPath = ResultListenerHelper.GetValidatedCsvFullPath(model.SerialNumber);
+                Debug.WriteLine(fullCsvPath);
+
+                if (!string.IsNullOrEmpty(fullCsvPath))
+                {
+                    // --- Structured Logging Parameters ---
+                    DateTime timestamp = DateTime.Now;
+                    LogLevel level = LogLevel.Summary; // Results saved is an informational status
+                    string source = "Save";
+                    string mess = $"Results Saved: {fullCsvPath}";
+                    // -------------------------------------
+
+                    // ✅ Ensure the call is on the UI thread
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        // Calling the structured MessageBus: Action<DateTime, LogLevel, string, string>
+                        MessageBus?.Invoke(
+                            timestamp,
+                            level,
+                            source,
+                            mess
+                        );
+                    });
+
+                    Debug.WriteLine(mess);
+                }
+                else
+                {
+                    Debug.WriteLine("Serial number is null or empty — cannot send Summary message.");
+                }
+
                 if (result == Verdict.Pass)
                 {
                     Debug.WriteLine("Test passed → clearing serial number.");
@@ -391,10 +495,12 @@ namespace FTS_OperatorGUI
                 else if (result == Verdict.Fail)
                 {
                     Debug.WriteLine($"Test failed → retaining serial number: {LastSerialNumber}");
-                    // Keep LastSerialNumber for re-test
                 }
             }
         }
+
+
+
 
 
 
@@ -421,7 +527,7 @@ namespace FTS_OperatorGUI
             }
         }
 
-        private StepInfo CreateStepInfoRecursive(ITestStep step, ref int stepCounter)
+        private static StepInfo CreateStepInfoRecursive(ITestStep step, ref int stepCounter)
         {
             var stepInfo = new StepInfo
             {
@@ -442,7 +548,8 @@ namespace FTS_OperatorGUI
 
         public void LoadPreviousLogMessages()
         {
-            string logFilePath = Path.Combine(SessionLogs.GetSessionLogFilePath(), "OperatorGUI.txt");
+            string logFilePath = SessionLogs.GetSessionLogFilePath();
+
             if (!File.Exists(logFilePath)) return;
 
             var lines = File.ReadAllLines(logFilePath);
@@ -456,7 +563,7 @@ namespace FTS_OperatorGUI
             }
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
         public void RaisePropertyChanged(string propertyName) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }

@@ -5,7 +5,7 @@
   },
   "projects": {
     "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\FTS_OperatorGUI.csproj": {
-      "version": "0.0.1",
+      "version": "1.0.0",
       "restore": {
         "projectUniqueName": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\FTS_OperatorGUI.csproj",
         "projectName": "FTS_OperatorGUI",
@@ -13,7 +13,6 @@
         "packagesPath": "C:\\Users\\Daniel\\.nuget\\packages\\",
         "outputPath": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\obj\\",
         "projectStyle": "PackageReference",
-        "crossTargeting": true,
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
@@ -95,7 +94,7 @@
               "privateAssets": "none"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.306/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.308/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

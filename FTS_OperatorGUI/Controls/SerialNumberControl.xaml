@@ -16,11 +16,6 @@
                      materialDesign:HintAssist.Hint="Serial Number"
                      materialDesign:TextFieldAssist.DecorationVisibility="Visible"
                      KeyDown="SerialNumberTextBox_KeyDown"/>
-
-            <!-- Generate Button -->
-            <Button Content="Generate" Width="100" HorizontalAlignment="Right"
-                    Click="GenerateButton_Click"
-                    Style="{StaticResource MaterialDesignRaisedButton}"/>
         </StackPanel>
     </Border>
 </UserControl>

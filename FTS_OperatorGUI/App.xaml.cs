@@ -1,7 +1,6 @@
 ﻿// App.xaml.cs
-using System.Windows;
-using OpenTap;
 using FTS_OperatorGUI.Services;
+using System.Windows;
 
 namespace FTS_OperatorGUI
 {

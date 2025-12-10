@@ -1,7 +1,4 @@
-﻿using OpenTap;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
@@ -49,8 +46,9 @@ namespace FTS_OperatorGUI
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            return null; // Not needed for this case
+            return Binding.DoNothing;
         }
+
     }
 
     public class ExpandCollapseGeometryConverter : IValueConverter

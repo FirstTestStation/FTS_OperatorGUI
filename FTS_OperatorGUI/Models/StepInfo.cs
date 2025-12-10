@@ -1,7 +1,7 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.CodeDom.Compiler;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
 
@@ -11,12 +11,26 @@ namespace FTS_OperatorGUI
     {
         // Basic properties
         public int StepNumber { get; set; }
-        public string Name { get; set; }
-        public string StepType { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string StepType { get; set; } = string.Empty;
+        
+        private bool executed;
+        public bool Executed // This tracks if the test step has been executed
+        {
+            get => executed;
+            set
+            {
+                if (executed != value)
+                {
+                    executed = value;
+                    RaisePropertyChanged();
+                }
+            }
+        }
 
 
 
-        private string resultValue;
+        private string resultValue = string.Empty;
         public string ResultValue
         {
             get => resultValue;
@@ -30,7 +44,7 @@ namespace FTS_OperatorGUI
             }
         }
 
-        private string lowerLimit;
+        private string lowerLimit = string.Empty;
         public string LowerLimit
         {
             get => lowerLimit;
@@ -44,7 +58,7 @@ namespace FTS_OperatorGUI
             }
         }
 
-        private string upperLimit;
+        private string upperLimit = string.Empty;
         public string UpperLimit
         {
             get => upperLimit;
@@ -58,7 +72,6 @@ namespace FTS_OperatorGUI
             }
         }
 
-        // Nullable Passed property with change notification and related UI logic
         private bool? passed;
         public bool? Passed
         {
@@ -68,6 +81,30 @@ namespace FTS_OperatorGUI
                 if (passed != value)
                 {
                     passed = value;
+                    RaisePropertyChanged();              // Notify property change
+                    RaisePropertyChanged(nameof(IconSymbol)); // Icon may depend on Passed
+                    RaisePropertyChanged(nameof(IconColor));  // Color depends on Passed
+                }
+            }
+        }
+
+
+        private int? testStatus; // 0 = NotSet, 1 = Passed, 2 = Failed, 3 = Other (defined in StepResultListener)
+
+
+        public int? TestStatus
+        {
+            get => testStatus;
+            set
+            {
+                if (testStatus != value)
+                {
+                    testStatus = value;
+
+                    // Update Passed based on status
+                    Passed = testStatus == 1 ? true :
+                             testStatus == 2 ? false : (bool?)null;
+
                     RaisePropertyChanged();
                     RaisePropertyChanged(nameof(IconSymbol));
                     RaisePropertyChanged(nameof(IconColor));
@@ -75,16 +112,32 @@ namespace FTS_OperatorGUI
             }
         }
 
-        // Icon symbol depending on Passed status and parent/child role
+
         public string IconSymbol
         {
             get
             {
-                if (Passed == null)
-                    return IsParent ? "▣" : "☐";  // parent not run: ▣, child not run: ☐
-                return Passed.Value ? "✔" : "✘";
+                // If TestStatus is null whe n the test has not been executed yet
+                if (TestStatus == null)
+                    return IsParent ? "▣" : "☐";  // Default symbol for NotSet or unexecuted tests (▣ for parent, ☐ for child)
+
+                // If the test is in the "NotSet state (0), display a different symbol
+                if (TestStatus == 0)
+                    return "⭕";  
+
+                // If the test is in the "Other" state (3), display a different symbol
+                if (TestStatus == 3)
+                    return "❔";  // A question mark or a different symbol for "Other"
+
+                // If the test is "Passed" (1), display the "check" symbol
+                if (TestStatus == 1)
+                    return "✔";  // Green check for Passed
+
+                // If the test is "Failed" (2), display the "cross" symbol
+                return "✘";  // Red X for Failed
             }
         }
+
 
         // Color for the icon
         public Brush IconColor =>
@@ -93,7 +146,7 @@ namespace FTS_OperatorGUI
         // Tree structure
         public ObservableCollection<StepInfo> Children { get; set; } = new ObservableCollection<StepInfo>();
 
-        public StepInfo Parent { get; set; } // Set this when building the tree
+        public StepInfo? Parent { get; set; } // Set this when building the tree
 
         // Indicates if this node has children
         public bool IsParent => Children != null && Children.Count > 0;
@@ -121,7 +174,8 @@ namespace FTS_OperatorGUI
         public string ExpandSymbol => IsExpanded ? "▼" : "▶";
 
         // Controls visibility of connecting lines (optional, for UI details)
-        public bool ShowTopLine => Parent != null && Parent.Children.IndexOf(this) > 0;
+        public bool ShowTopLine => Parent?.Children.IndexOf(this) > 0;
+
         public bool ShowBottomLine => Children != null && Children.Any();
 
         // Visibility for UI filtering (used in flat collections with visible/invisible rows)
@@ -140,12 +194,13 @@ namespace FTS_OperatorGUI
         }
 
         // INotifyPropertyChanged implementation
-        public event PropertyChangedEventHandler PropertyChanged;
-        protected void RaisePropertyChanged([CallerMemberName] string propertyName = null)
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void RaisePropertyChanged([CallerMemberName] string? propertyName = null)
         {
             if (AppSettings.EnableDebugLog)
                 Debug.WriteLine($"PropertyChanged: {propertyName}");
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName ?? ""));
         }
+
     }
 }

@@ -1,5 +1,4 @@
 ﻿using MaterialDesignThemes.Wpf;
-using System;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,7 +9,7 @@ namespace FTS_OperatorGUI.Controls
 {
     public partial class SerialNumberControl : UserControl
     {
-        public string SerialNumber { get; private set; }
+        public string SerialNumber { get; private set; } = string.Empty;
 
         public SerialNumberControl()
         {
@@ -34,9 +33,9 @@ namespace FTS_OperatorGUI.Controls
         /// <summary>
         /// Show dialog and block until user enters serial number.
         /// </summary>
-        public string ShowDialogBlocking()
+        public string? ShowDialogBlocking()
         {
-            string result = null;
+            string? result = null;
 
             if (Application.Current.MainWindow.FindName("MainDialogHost") is DialogHost host)
             {
@@ -60,6 +59,7 @@ namespace FTS_OperatorGUI.Controls
             return result;
         }
 
+
         private void SerialNumberTextBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
@@ -69,16 +69,7 @@ namespace FTS_OperatorGUI.Controls
             }
         }
 
-        private void GenerateButton_Click(object sender, RoutedEventArgs e)
-        {
-            SerialNumberTextBox.Text = $"{DateTime.Now:yyMMddHHmmss}";
-            ConfirmSerial();
-        }
 
-        private void OkButton_Click(object sender, RoutedEventArgs e)
-        {
-            ConfirmSerial();
-        }
 
         private void ConfirmSerial()
         {
@@ -86,7 +77,11 @@ namespace FTS_OperatorGUI.Controls
 
             if (string.IsNullOrEmpty(SerialNumber))
             {
-                MainWindow.Instance.ShowCustomPopup("Error: Serial number cannot be empty");
+                if (System.Windows.Application.Current.MainWindow is FTS_OperatorGUI.MainWindow mainWindow)
+                {
+                    mainWindow.ShowCustomPopup("Error: Serial number cannot be empty");
+                }
+
                 return;
             }
 

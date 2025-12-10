@@ -719,6 +719,7 @@
         "build/runtimes/macos-x64/tap",
         "build/runtimes/macos-x64/tap.dll",
         "build/runtimes/macos-x64/tap.runtimeconfig.json",
+        "build/runtimes/win-x64/.opentap_recent_logs",
         "build/runtimes/win-x64/Dependencies/DotNet.Glob.3.0.1.0/DotNet.Glob.dll",
         "build/runtimes/win-x64/Dependencies/DotNet.Glob.3.0.1.0/LICENSE.txt",
         "build/runtimes/win-x64/Dependencies/LibGit2Sharp.0.27.0.0/LICENSE.txt",
@@ -863,7 +864,7 @@
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
-    "version": "0.0.1",
+    "version": "1.0.0",
     "restore": {
       "projectUniqueName": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\FTS_OperatorGUI.csproj",
       "projectName": "FTS_OperatorGUI",
@@ -871,7 +872,6 @@
       "packagesPath": "C:\\Users\\Daniel\\.nuget\\packages\\",
       "outputPath": "C:\\Station_de_test\\Github\\OpenTAP_FTS_GUI\\FTS_OperatorGUI\\FTS_OperatorGUI\\obj\\",
       "projectStyle": "PackageReference",
-      "crossTargeting": true,
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
@@ -953,7 +953,7 @@
             "privateAssets": "none"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.306/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.308/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

@@ -5,3 +5,37 @@ FTS_OperatorGUI/obj
 FTS_OperatorGUI/bin
 *.json
 
+# Standard Visual Studio and C# Build/Temp Exclusions
+
+# Build Results
+[Bb]in/
+[Oo]bj/
+
+# WPF/XAML Temporary Files
+# This specifically excludes the files like FTS_OperatorGUI_*.wpftmp.*
+*.wpftmp
+*.tmp
+*.vspscc
+*.vssscc
+*.tmp_proj
+*.tmp_proj_proj
+
+# User-specific files
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.sln.ide*
+
+# Resharper/Rider files
+_ReSharper.*/
+*.DotSettings.user
+
+# NuGet Packages
+# Unless you are managing packages manually in the repo, exclude them
+packages/
+
+# Custom Exclusions for Debug/Release artifacts
+[Dd]ebug/
+[Rr]elease/
+

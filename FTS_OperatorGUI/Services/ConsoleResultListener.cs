@@ -1,8 +1,3 @@
-using OpenTap;
-using System;
-using System.Windows;
-using System.Collections.Generic;
-
 namespace FTS_OperatorGUI
 {
     public enum LogLevel
@@ -10,6 +5,10 @@ namespace FTS_OperatorGUI
         Debug,
         Info,
         Warning,
+        Pass,
+        Fail,
+        Summary,
+        Abort,
         Error
     }
 
@@ -29,6 +28,7 @@ namespace FTS_OperatorGUI
                 LogLevel.Info => "[INFO]",
                 LogLevel.Warning => "[WARNING]",
                 LogLevel.Error => "[ERROR]",
+                LogLevel.Summary => "[SUMMARY]",
                 _ => "[UNKNOWN]"
             };
 

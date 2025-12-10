@@ -1,64 +1,66 @@
-﻿using System;
-using System.Diagnostics;
-using System.Linq;
-using System.Windows;
+﻿using OpenTap;
 using System.Collections.ObjectModel;
-using OpenTap;
+using System.Diagnostics;
+using System.Windows;
 
 namespace FTS_OperatorGUI
 {
-    public class GuiResultListener : IGuiMessageReporter
+    public class GuiResultListener : Resource, IGuiMessageReporter
     {
-        public event Action<string, string> OnLogReported;
+        public event Action<string, string?>? OnLogReported;
 
         private readonly ObservableCollection<StatusFilter> _statusFilters;
 
         public GuiResultListener(ObservableCollection<StatusFilter> statusFilters)
         {
-            _statusFilters = statusFilters ?? throw new ArgumentNullException(nameof(statusFilters));
+            _statusFilters = statusFilters
+                ?? throw new ArgumentNullException(nameof(statusFilters));
+            this.Name = "GUI_Result_Listener";
         }
 
         public void Report(LogLevel originalLevel, string message)
         {
             string source = "Test";
-            string verdictLevel = null;
+            string? verdictLevel = null;
             DateTime timestamp = DateTime.Now;
 
             if (AppSettings.EnableDebugLog)
                 Debug.WriteLine($"Report called: level={originalLevel}, message={message}");
 
-
             string messageWithoutVerdict = message;
 
-            if (message.StartsWith("["))
+            if (!string.IsNullOrEmpty(message) && message[0] == '[')
             {
-                int end = message.IndexOf("]");
+                int end = message.IndexOf(']');
                 if (end > 1)
                 {
-                    verdictLevel = message.Substring(1, end - 1);
-                    messageWithoutVerdict = message.Substring(end + 1).TrimStart(); // remove verdict and following space
+                    // Simplified: use Substring directly
+                    verdictLevel = message[1..end]; // equivalent to Substring(1, end - 1)
+                    messageWithoutVerdict = message[(end + 1)..].TrimStart();
                 }
             }
 
-            string formattedLine = $"{timestamp:yyyy-MM-dd HH:mm:ss.fff} ; {source,-15} ; {verdictLevel,-10} ; {messageWithoutVerdict}";
+            string formattedLine =
+                $"{timestamp:HH:mm:ss.fff} ; {source,-20} ; {verdictLevel,-10} ; {messageWithoutVerdict}";
 
-
+            if (AppSettings.EnableDebugLog)
+                Debug.WriteLine($"Formatted line: {formattedLine}");
 
             Application.Current.Dispatcher.Invoke(() =>
             {
                 OnLogReported?.Invoke(formattedLine, verdictLevel);
+
                 if (AppSettings.EnableDebugLog)
                     Debug.WriteLine($"GuiResultListener.Report was called with: {formattedLine}");
 
-                    // ✅ Increment count if a filter matches the level
-                    var filter = _statusFilters.FirstOrDefault(f =>
+                var filter = _statusFilters.FirstOrDefault(f =>
                     string.Equals(f.Label, verdictLevel, StringComparison.OrdinalIgnoreCase));
 
                 if (filter != null)
-                {
                     filter.Count++;
-                }
             });
         }
+
     }
+
 }

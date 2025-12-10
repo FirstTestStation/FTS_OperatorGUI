@@ -2,22 +2,22 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Start Button Style -->
     <Style x:Key="PlayToggleButton" TargetType="ToggleButton">
-        <Setter Property="Width" Value="40"/>
-        <Setter Property="Height" Value="40"/>
+        <Setter Property="Width" Value="50"/>
+        <Setter Property="Height" Value="50"/>
         <Setter Property="ToolTip" Value="Run Testplan"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid>
                         <!-- Outer circle outline -->
-                        <Ellipse Stroke="#66BB6A" StrokeThickness="2" Fill="Transparent" Width="40" Height="40" />
+                        <Ellipse Stroke="#66BB6A" StrokeThickness="2" Fill="Transparent" Width="50" Height="50" />
                         <!-- Thin black circle -->
-                        <Ellipse Stroke="Black" StrokeThickness="0.8" Fill="Transparent" Width="38" Height="38" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Ellipse Stroke="Black" StrokeThickness="0.8" Fill="Transparent" Width="47" Height="47" HorizontalAlignment="Center" VerticalAlignment="Center" />
 
                         <!-- Inner circle with dynamic Fill -->
                         <Ellipse x:Name="InnerCircle"
-                             Width="36"
-                             Height="36"
+                             Width="45"
+                             Height="45"
                              HorizontalAlignment="Center"
                              VerticalAlignment="Center"
                              Fill="#4CAF50" />
@@ -25,8 +25,8 @@
                         <!-- Play triangle -->
                         <Path Fill="White"
                           Stretch="Uniform"
-                          Width="20"
-                          Height="20"
+                          Width="30"
+                          Height="30"
                           Data="M 0,0 L 0,20 L 18,10 Z"
                           HorizontalAlignment="Center"
                           VerticalAlignment="Center">
@@ -51,8 +51,8 @@
 
 
     <Style x:Key="StopButton" TargetType="Button">
-        <Setter Property="Width" Value="40"/>
-        <Setter Property="Height" Value="40"/>
+        <Setter Property="Width" Value="50"/>
+        <Setter Property="Height" Value="50"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="ToolTip" Value="Stop Testplan"/>
@@ -61,23 +61,23 @@
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <!-- Outer light red stroke -->
-                        <Ellipse Stroke="#E57373" StrokeThickness="2" Fill="Transparent" Width="40" Height="40" />
+                        <Ellipse Stroke="#E57373" StrokeThickness="2" Fill="Transparent" Width="50" Height="50" />
 
                         <!-- Thin black outline -->
-                        <Ellipse Stroke="Black" StrokeThickness="0.8" Fill="Transparent" Width="38" Height="38"
+                        <Ellipse Stroke="Black" StrokeThickness="0.8" Fill="Transparent" Width="47" Height="47"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
 
                         <!-- Inner red circle -->
                         <Ellipse x:Name="InnerCircle"
-                             Width="36"
-                             Height="36"
+                             Width="45"
+                             Height="45"
                              HorizontalAlignment="Center"
                              VerticalAlignment="Center"
                              Fill="#FF0000" />
                         <!-- Default: Bright red -->
 
                         <!-- White square (Stop symbol) -->
-                        <Rectangle Width="18" Height="18" Fill="White"
+                        <Rectangle Width="23" Height="23" Fill="White"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Grid>
 
