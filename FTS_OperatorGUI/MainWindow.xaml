@@ -19,7 +19,6 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
-        <local:VerdictToBrushConverter x:Key="VerdictToBrushConverter" />
         <local:ExpandCollapseGeometryConverter x:Key="ExpandCollapseGeometryConverter" />
         <local:LevelToIndentConverter x:Key="LevelToIndentConverter" />
     </Window.Resources>
@@ -382,7 +381,7 @@
                                 <DataTemplate>
                                     <TextBlock Text="{Binding IconSymbol}"
                                                Style="{StaticResource CellTextStyle}"
-                                               Foreground="{Binding Passed, Converter={StaticResource VerdictToBrushConverter}}"
+                                               Foreground="{Binding IconColor}"
                                                Margin="{Binding Level, Converter={StaticResource LevelToIndentConverter}}"
                                                HorizontalAlignment="Left"
                                                VerticalAlignment="Center"/>

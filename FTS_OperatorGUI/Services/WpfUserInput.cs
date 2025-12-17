@@ -1,9 +1,11 @@
 ﻿using FTS_OperatorGUI.Controls;
+using MaterialDesignThemes.Wpf;
 using OpenTap;
 using System;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Threading;
 
 namespace FTS_OperatorGUI
@@ -16,18 +18,89 @@ namespace FTS_OperatorGUI
         {
             Application.Current.Dispatcher.Invoke(() =>
             {
+                // Ensure MainWindow and DialogHost exist
+                if (Application.Current.MainWindow is not Window mainWindow ||
+                    mainWindow.FindName("MainDialogHost") is not MaterialDesignThemes.Wpf.DialogHost host)
+                {
+#if DEBUG
+                    Debug.WriteLine("DialogHost 'MainDialogHost' not found.");
+#endif
+                    return;
+                }
+
+                // -------------------------------------------------------------------
+                // 🔹 SerialNumber Handling
+                // -------------------------------------------------------------------
+                if (settings.GetType().GetProperty("SerialNumber") is PropertyInfo snProp)
+                {
+                    string? currentValue = snProp.GetValue(settings)?.ToString()?.Trim();
+                    if (!string.IsNullOrWhiteSpace(currentValue))
+                    {
+#if DEBUG
+                        Debug.WriteLine($"🔹 SerialNumber already present: {currentValue}");
+#endif
+                        return;
+                    }
+
+                    string? serial = (mainWindow.DataContext is TestPlanModel tm) ? tm.SerialNumber?.Trim() : null;
+                    serial ??= LastSerialNumber;
+
+                    if (!string.IsNullOrWhiteSpace(serial))
+                    {
+#if DEBUG
+                        Debug.WriteLine($"✅ Using SerialNumber: {serial}");
+#endif
+                        snProp.SetValue(settings, serial);
+                        return;
+                    }
+
+                    // Ask user via dialog
+                    var serialControl = new SerialNumberControl();
+                    string? serialResult = null;
+
+                    var frameSN = new DispatcherFrame();
+                    _ = host.ShowDialog(serialControl).ContinueWith(t =>
+                    {
+                        if (t.Result is string s && !string.IsNullOrWhiteSpace(s))
+                            serialResult = s;
+                        frameSN.Continue = false;
+                    });
+
+                    Dispatcher.PushFrame(frameSN);
+
+                    if (!string.IsNullOrWhiteSpace(serialResult))
+                    {
+                        snProp.SetValue(settings, serialResult);
+                        LastSerialNumber = serialResult;
+
+                        if (mainWindow.DataContext is TestPlanModel tm2)
+                        {
+                            tm2.SerialNumber = serialResult;
+#if DEBUG
+                            Debug.WriteLine($"🔄 Synced SerialNumber to MainWindow: {serialResult}");
+#endif
+                        }
+                    }
+
+                    return;
+                }
+                // -------------------------------------------------------------------
+                // 🔹 Standard Dialog (existing code)
+                // -------------------------------------------------------------------
                 var messageProp = settings.GetType().GetProperty("Message");
                 var buttonsProp = settings.GetType().GetProperty("Buttons");
                 var pictureProp = settings.GetType().GetProperty("Picture");
 
                 if (messageProp == null || buttonsProp == null)
                 {
+#if DEBUG
                     Debug.WriteLine("⚠️ Unknown input request – no handler found.");
+#endif
                     return;
                 }
 
                 string message = messageProp.GetValue(settings)?.ToString() ?? "";
-                object? rawButtons = buttonsProp.GetValue(settings); // nullable
+                object? rawButtons = buttonsProp.GetValue(settings);
                 string buttonName = rawButtons?.ToString() ?? "";
 
                 DialogButtons dialogButtons = buttonName switch
@@ -44,14 +117,17 @@ namespace FTS_OperatorGUI
                     _ => DialogButtons.None
                 };
 
-
                 string? picturePath = (pictureProp?.GetValue(settings) as OpenTap.Picture)?.Source;
 
                 var dialogControl = new StandardDialogControl(picturePath ?? "", message, dialogButtons);
+
+                // Start countdown BEFORE pushing frame
+                dialogControl.StartCountdown(timeout);
+
                 var dialogWindow = new Window
                 {
                     Content = dialogControl,
-                    Owner = Application.Current.MainWindow,
+                    Owner = mainWindow,
                     SizeToContent = SizeToContent.WidthAndHeight,
                     WindowStartupLocation = WindowStartupLocation.CenterOwner,
                     WindowStyle = WindowStyle.ToolWindow,
@@ -61,49 +137,16 @@ namespace FTS_OperatorGUI
                 var frame = new DispatcherFrame();
                 dialogWindow.Closed += (s, e) => frame.Continue = false;
 
-                // Optional timeout support
-                // Only use timeout if plugin actually enabled it AND value is reasonable
-                var maxTimeoutMs = int.MaxValue; // max for Timer
-                if (timeout.TotalMilliseconds > 0 && timeout.TotalMilliseconds < maxTimeoutMs)
-                {
-                    double interval = Math.Min(timeout.TotalMilliseconds, maxTimeoutMs);
-
-                    // System.Timers.Timer to auto-close dialog
-                    var timer = new System.Timers.Timer(interval)
-                    {
-                        AutoReset = false
-                    };
-                    timer.Elapsed += (s, e) =>
-                    {
-                        if (dialogWindow.IsVisible)
-                        {
-                            Application.Current.Dispatcher.Invoke(() =>
-                            {
-                                Debug.WriteLine($"⏱ Timeout expired ({timeout.TotalSeconds}s) → closing dialog");
-                                dialogWindow.Close();
-                            });
-                        }
-                    };
-                    timer.Start();
-
-                    // Optional: countdown visible in dialog
-                    dialogControl.StartCountdown(timeout);
-                }
-                else
-                {
-                    // No timeout → hide countdown
-                    dialogControl.StartCountdown(TimeSpan.Zero);
-                }
-
-
-
                 dialogWindow.Show();
                 Dispatcher.PushFrame(frame);
 
-                DialogButton clicked = dialogControl.Result ?? DialogButton.None;
-                Debug.WriteLine($"DialogButton clicked (or timeout): {clicked}");
 
-                // Determine target input property
+                DialogButton clicked = dialogControl.Result ?? DialogButton.None;
+#if DEBUG
+                Debug.WriteLine($"DialogButton clicked: {clicked}");
+#endif
+
+                // Handle enum input
                 PropertyInfo? targetProp = buttonName switch
                 {
                     "YesNo" => settings.GetType().GetProperty("Input1"),
@@ -111,9 +154,7 @@ namespace FTS_OperatorGUI
                     _ => null
                 };
 
-                if (targetProp == null) return;
-
-                if (targetProp.PropertyType.IsEnum)
+                if (targetProp != null && targetProp.PropertyType.IsEnum)
                 {
                     string enumName = buttonName switch
                     {
@@ -126,11 +167,15 @@ namespace FTS_OperatorGUI
                     {
                         object enumValue = Enum.Parse(targetProp.PropertyType, enumName);
                         targetProp.SetValue(settings, enumValue);
+#if DEBUG
                         Debug.WriteLine($"✅ Stored {enumName} in {targetProp.Name}");
+#endif
                     }
                     catch (Exception ex)
                     {
+#if DEBUG
                         Debug.WriteLine($"❌ Failed to set {targetProp.Name}: {ex.Message}");
+#endif
                     }
                 }
             });

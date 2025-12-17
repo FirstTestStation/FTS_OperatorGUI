@@ -2,7 +2,9 @@
 using OpenTap.Diagnostic;
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
 using System.Diagnostics;
+using System.Reflection.Metadata;
 using System.Windows;
 
 namespace FTS_OperatorGUI
@@ -19,8 +21,9 @@ namespace FTS_OperatorGUI
             _trace = OpenTap.Log.CreateSource("TestVerdict");
             this.Name = "TapList";
 
-            if (AppSettings.EnableDebugLog)
-                Debug.WriteLine("[TapResultListener] _trace initialized = " + (_trace != null));
+#if DEBUG
+            Debug.WriteLine("[TapResultListener] _trace initialized = " + (_trace != null));
+#endif
 
             _stepLookup = new Dictionary<string, StepInfo>();
 
@@ -30,6 +33,19 @@ namespace FTS_OperatorGUI
                     AddStepAndChildren(step);
             }
         }
+        public override void OnTestStepRunCompleted(OpenTap.TestStepRun stepRun)
+        {
+            // 1. You put the base call here:
+            base.OnTestStepRunCompleted(stepRun);
+            OpenTap.Verdict verdict = stepRun.Verdict;
+#if DEBUG
+            Debug.WriteLine($"➡️ On TAP TestStepRunCompleted called for step: '{stepRun.TestStepName}', Verdict: {verdict}");
+#endif
+            _guiListener.Report(LogLevel.Info, $"[{verdict}] {stepRun.TestStepName}");
+        }
+
+       
+
 
         public void RefreshStepLookup(IEnumerable<StepInfo> steps)
         {
@@ -53,8 +69,9 @@ namespace FTS_OperatorGUI
 
         public void OnLogMessage(string source, TraceEventType eventType, string message)
         {
-            if (AppSettings.EnableDebugLog)
-                Debug.WriteLine($"[TapResultListener] OnLogMessage: {message}");
+#if DEBUG
+            Debug.WriteLine($"[TapResultListener] OnLogMessage: {message}");
+#endif
 
             var level = eventType switch
             {
@@ -68,6 +85,11 @@ namespace FTS_OperatorGUI
             _guiListener.Report(level, $"[{source}] {message}");
         }
 
+
+
+
+
+
         public void EventsLogged(IEnumerable<Event> events) { }
         public void Flush() { }
 
@@ -78,6 +100,16 @@ namespace FTS_OperatorGUI
 
         public override void OnResultPublished(Guid stepRunId, ResultTable result)
         {
+
+            base.OnResultPublished(stepRunId, result);
+
+            if (stepRunId == Guid.Empty)
+                return; // plan-level or global result
+#if DEBUG
+            Debug.WriteLine( $"OnResult from step '{result.Name}', RunId={stepRunId}" );
+#endif
+
+
             for (int i = 0; i < result.Rows; i++)
             {
                 string verdict = "INFO";
@@ -144,7 +176,10 @@ namespace FTS_OperatorGUI
                     "VERDICT: {0} | MEAS: {1} {2} | STEP: {3} | DETAILS: {4}",
                     verdict, measure, parameter, step, details);
 
-                _guiListener.Report(LogLevel.Info, $"[{verdict}] {step} - {measure} {parameter}");
+                // Add limit used when Test Fail
+                if (verdict.Equals("FAIL", StringComparison.OrdinalIgnoreCase)) {
+                    _guiListener.ReportLimit($"[{verdict}] {step} - {measure} {parameter}");
+                }
 
                 if (_stepLookup.TryGetValue(step, out var stepInfo))
                 {
@@ -153,13 +188,18 @@ namespace FTS_OperatorGUI
                         stepInfo.ResultValue = resultValue;
                         stepInfo.LowerLimit = lowerLimit;
                         stepInfo.UpperLimit = upperLimit;
-                        stepInfo.Passed = verdict.Equals("PASS", StringComparison.OrdinalIgnoreCase);
+                        stepInfo.TestState = verdict switch
+                        {
+                            "PASS" => 1,  // Passed
+                            "FAIL" => 2,  // Failed
+                            _ => 3   // Other
+                        };
                     });
                 }
-                else if (AppSettings.EnableDebugLog)
-                {
-                    Debug.WriteLine($"⚠️ StepInfo not found for step name: {step}");
-                }
+#if DEBUG
+                Debug.WriteLine($"⚠️ StepInfo not found for step name: {step}");
+#endif
+
             }
         }
     }

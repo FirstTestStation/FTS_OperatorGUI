@@ -1,144 +1,128 @@
 ﻿using OpenTap;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Collections.Generic;
 
 namespace FTS_OperatorGUI
 {
     public static class ResultListenerHelper
     {
         /// <summary>
-        /// The most recently discovered CSV FilePath (nullable because it may not exist).
+        /// Returns the plugin Type of the installed CsvResultListener (or null if not installed).
         /// </summary>
-        public static string? CurrentCsvFilePath { get; private set; }
-
-        /// <summary>
-        /// Returns the names of all installed ResultListener plugins.
-        /// </summary>
-        public static string[] GetInstalledResultListenerNames()
+        public static Type? GetCsvResultListenerType()
         {
             PluginManager.Initialize();
 
             return PluginManager.GetAllPlugins()
-                .Where(p => p.Type is not null && typeof(ResultListener).IsAssignableFrom(p.Type))
-                .Select(p => p.Name)
-                .OrderBy(name => name)
-                .ToArray();
+                .Where(p =>
+                    p.Type != null &&
+                    typeof(ResultListener).IsAssignableFrom(p.Type) &&
+                    p.Type.Name.Contains("CsvResultListener", StringComparison.OrdinalIgnoreCase))
+                .Select(p => p.Type)
+                .FirstOrDefault();
         }
 
         /// <summary>
-        /// Creates instances of all installed ResultListeners, extracts CSV path, and stores it globally.
+        /// Safely reads the FilePath property from a ResultListener instance.
         /// </summary>
-        public static List<ResultListener> ConfigureResultListeners()
+        public static string? TryGetFilePath(ResultListener listener)
         {
-            CurrentCsvFilePath = null;
+            if (listener == null) return null;
 
-            // Simplified collection initialization with target-typed 'new()'
-            var resultListeners = new List<ResultListener> { new LogResultListener() };
-            Debug.WriteLine("Added LogResultListener.");
+            var prop = listener.GetType()
+                .GetProperty("FilePath", BindingFlags.Public | BindingFlags.Instance);
 
-            try
-            {
-                PluginManager.Initialize();
-
-                // Locate CsvResultListener plugin
-                var csvPluginType = PluginManager.GetAllPlugins()
-                    .Where(p => p.Type is not null &&
-                                typeof(ResultListener).IsAssignableFrom(p.Type) &&
-                                p.Type.Name.Contains("CsvResultListener"))
-                    .Select(p => p.Type)
-                    .FirstOrDefault();
-
-                if (csvPluginType is null)
-                {
-                    Debug.WriteLine("CSV ResultListener plugin not found.");
-                    return resultListeners;
-                }
-
-                // Instantiate CSV listener safely
-                if (Activator.CreateInstance(csvPluginType) is not ResultListener csvListener)
-                {
-                    Debug.WriteLine("CSV ResultListener could not be instantiated.");
-                    return resultListeners;
-                }
-
-                resultListeners.Add(csvListener);
-                Debug.WriteLine("Added CSV ResultListener.");
-
-                // Read FilePath property
-                var filePathProp = csvPluginType.GetProperty("FilePath", BindingFlags.Public | BindingFlags.Instance);
-                if (filePathProp is null)
-                {
-                    Debug.WriteLine("Warning: CsvResultListener exists, but 'FilePath' property not found.");
-                    return resultListeners;
-                }
-
-                CurrentCsvFilePath = filePathProp.GetValue(csvListener)?.ToString();
-                Debug.WriteLine($"Global CSV FilePath set to: {CurrentCsvFilePath}");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"Error configuring result listeners: {ex.Message}");
-            }
-
-            return resultListeners;
+            return prop?.GetValue(listener)?.ToString();
         }
 
-
         /// <summary>
-        /// Searches today's CSV results for a file containing the serial number.
-        /// Returns the newest matching file or string.Empty if not found.
+        /// Finds the final CSV file path for a given serial number.
+        /// Falls back to TBD if the serial number isn't in the file yet.
         /// </summary>
-        public static string GetValidatedCsvFullPath(string serialNumber)
+        public static string GetFinalCsvPath(string serialNumber)
         {
             if (string.IsNullOrWhiteSpace(serialNumber))
-            {
-                Console.WriteLine("[WARN] Serial number is empty.");
                 return string.Empty;
-            }
 
             string resultsDir = Path.Combine(Environment.CurrentDirectory, "Results");
+            if (!Directory.Exists(resultsDir)) return string.Empty;
 
-            if (!Directory.Exists(resultsDir))
-            {
-                Console.WriteLine($"[WARN] Results folder not found: {resultsDir}");
-                return string.Empty;
-            }
-
+            string safeSerial = serialNumber.Replace('.', '_');
             string pattern = $"*{DateTime.Now:yyyy-MM-dd}*.csv";
 
-            try
-            {
-                var allFiles = Directory.GetFiles(resultsDir, pattern);
+            // 1️⃣ Try actual serial number
+            var files = Directory.GetFiles(resultsDir, pattern)
+                                 .Where(f => Path.GetFileName(f).Contains(safeSerial, StringComparison.OrdinalIgnoreCase))
+                                 .OrderByDescending(File.GetLastWriteTime)
+                                 .ToList();
 
-                if (allFiles.Length == 0)
-                {
-                    Console.WriteLine($"No CSV files found in {resultsDir} matching: {pattern}");
-                    return string.Empty;
-                }
+            if (files.Count > 0) return files[0];
 
-                string safeSerial = serialNumber.Replace('.', '_');
-                var matches = allFiles
-                    .Where(f => Path.GetFileName(f).Contains(safeSerial, StringComparison.OrdinalIgnoreCase))
-                    .OrderByDescending(File.GetLastWriteTime)
-                    .ToList();
+            // 2️⃣ Fallback to TBD
+            files = Directory.GetFiles(resultsDir, pattern)
+                             .Where(f => Path.GetFileName(f).Contains("TBD", StringComparison.OrdinalIgnoreCase))
+                             .OrderByDescending(File.GetLastWriteTime)
+                             .ToList();
 
-                if (matches.Count == 0)
-                {
-                    Console.WriteLine($"No CSV files found for serial '{serialNumber}'.");
-                    return string.Empty;
-                }
+            return files.FirstOrDefault() ?? string.Empty;
+        }
 
-                return matches[0];
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error while searching CSV files: {ex.Message}");
+        /// <summary>
+        /// Finds the log file generated at roughly the same time as the CSV.
+        /// </summary>
+        public static string GetFinalLogPath(string? csvPath)
+        {
+            string resultsDir = Path.Combine(Environment.CurrentDirectory, "Results");
+            if (!Directory.Exists(resultsDir))
                 return string.Empty;
+
+            // ------------------------------------------------
+            // CASE 1: CSV exists → match log by timestamp
+            // ------------------------------------------------
+            if (!string.IsNullOrEmpty(csvPath))
+            {
+                string csvFileName = Path.GetFileNameWithoutExtension(csvPath);
+
+                // Extract timestamp + verdict
+                int dashIndex = csvFileName.IndexOf('-');
+                if (dashIndex >= 0 && dashIndex + 1 < csvFileName.Length)
+                {
+                    string timestampPart = csvFileName.Substring(dashIndex + 1);
+
+                    var matchedLogs = Directory.GetFiles(resultsDir, "*.txt")
+                        .Where(f => Path.GetFileName(f)
+                            .Contains(timestampPart, StringComparison.OrdinalIgnoreCase))
+                        .OrderByDescending(File.GetLastWriteTime)
+                        .ToList();
+
+                    if (matchedLogs.Count > 0)
+                        return matchedLogs[0];
+                }
             }
+
+            // ------------------------------------------------
+            // CASE 2: No CSV → return latest log file
+            // ------------------------------------------------
+            var latestLog = Directory.GetFiles(resultsDir, "*.txt")
+                .OrderByDescending(File.GetLastWriteTime)
+                .FirstOrDefault();
+
+            return latestLog ?? string.Empty;
+        }
+
+
+
+        /// <summary>
+        /// Convenience method to get both CSV and Log paths for a serial number.
+        /// </summary>
+        public static (string CsvPath, string LogPath) GetFinalResultPaths(string serialNumber)
+        {
+            string csv = GetFinalCsvPath(serialNumber);
+            string log = GetFinalLogPath(csv);
+            return (csv, log);
         }
     }
 }

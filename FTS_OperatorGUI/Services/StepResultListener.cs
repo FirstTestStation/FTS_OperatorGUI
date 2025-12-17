@@ -1,5 +1,8 @@
 ﻿using OpenTap;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Windows;
 
 namespace FTS_OperatorGUI
@@ -11,8 +14,9 @@ namespace FTS_OperatorGUI
 
         public StepResultListener(TestPlanModel model)
         {
-            _testPlanModel = model;
+            _testPlanModel = model ?? throw new ArgumentNullException(nameof(model));
             _stepLookup = new Dictionary<string, StepInfo>();
+
             this.Name = "StepList";
 
             foreach (var step in _testPlanModel.PlanSteps)
@@ -30,10 +34,10 @@ namespace FTS_OperatorGUI
 
         public enum TestStatus
         {
-            NotSet = 0,  // No verdict yet
-            Passed = 1,  // Test passed
-            Failed = 2,  // Test failed
-            Other = 3  // Any other custom state
+            NotSet = 0,
+            Passed = 1,
+            Failed = 2,
+            Other = 3
         }
 
         public override void OnTestStepRunCompleted(TestStepRun stepRun)
@@ -43,30 +47,40 @@ namespace FTS_OperatorGUI
 
             if (string.IsNullOrEmpty(stepRun.TestStepName))
             {
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine("⚠️ stepRun.TestStepName is null or empty.");
+#if DEBUG
+                Debug.WriteLine("⚠️ stepRun.TestStepName is null or empty.");
+#endif
                 return;
             }
-
-            if (_stepLookup == null)
-            {
-                Debug.WriteLine("⚠️ _stepLookup is null!");
-                return;
-            }
+           
 
             if (!_stepLookup.TryGetValue(stepRun.TestStepName, out var stepInfo) || stepInfo == null)
             {
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine($"⚠️ Step '{stepRun.TestStepName}' not found in step lookup or stepInfo is null.");
+#if DEBUG
+                Debug.WriteLine($"⚠️ Step '{stepRun.TestStepName}' not found in step lookup or stepInfo is null.");
+                Debug.WriteLine($"_stepLookup contains: {string.Join(", ", _stepLookup.Keys)}");
+#endif
                 return;
             }
 
-            // Use Dispatcher safely
+            // Debug output for verification
+#if DEBUG
+            Debug.WriteLine($"➡️ OnTestStepRunCompleted called for step: '{stepRun.TestStepName}', Verdict: {stepRun.Verdict}");
+
+            Debug.WriteLine($"StepRun: {stepRun.TestStepName}");
+            Debug.WriteLine($"StepType: {stepRun.TestStepTypeName}");
+            Debug.WriteLine($"Verdict: {stepRun.Verdict}");
+            Debug.WriteLine($"Parameters count: {stepRun.Parameters?.Count ?? 0}");
+#endif
+
+
+
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher == null)
             {
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine("⚠️ Application.Current.Dispatcher is null!");
+#if DEBUG
+                Debug.WriteLine("⚠️ Application.Current.Dispatcher is null!");
+#endif
                 return;
             }
 
@@ -77,57 +91,53 @@ namespace FTS_OperatorGUI
                     // Mark executed
                     stepInfo.Executed = true;
 
-                    // Set verdict safely
-                    switch (stepRun.Verdict)
+                    // Set TestStatus based on Verdict
+                    stepInfo.TestState = stepRun.Verdict switch
                     {
-                        case Verdict.NotSet:
-                            stepInfo.TestStatus = (int?)TestStatus.NotSet;
-                            stepInfo.Passed = null;
-                            break;
-                        case Verdict.Pass:
-                            stepInfo.TestStatus = (int?)TestStatus.Passed;
-                            stepInfo.Passed = true;
-                            break;
-                        case Verdict.Fail:
-                            stepInfo.TestStatus = (int?)TestStatus.Failed;
-                            stepInfo.Passed = false;
-                            break;
-                        default:
-                            stepInfo.TestStatus = (int?)TestStatus.Other;
-                            stepInfo.Passed = null;
-                            break;
-                    }
+                        Verdict.NotSet => (int)TestStatus.NotSet,
+                        Verdict.Pass => (int)TestStatus.Passed,
+                        Verdict.Fail => (int)TestStatus.Failed,
+                        _ => (int)TestStatus.Other
+                    };
+
+
+                    // Debug log
+#if DEBUG
+                    Debug.WriteLine($"💡 Updated StepInfo: Name='{stepInfo.Name}', TestStatus={stepInfo.TestState}");
+#endif
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"⚠️ Exception updating stepInfo: {ex}");
+#if DEBUG
+                    Debug.WriteLine($"⚠️ Exception updating StepInfo for '{stepRun.TestStepName}': {ex}");
+#endif
                 }
             });
         }
-
-
-
 
         public override void OnResultPublished(Guid stepRunId, ResultTable result)
         {
             if (result == null || string.IsNullOrEmpty(result.Name))
                 return;
 
-            if (_stepLookup.TryGetValue(result.Name, out var stepInfo))
+            if (!_stepLookup.TryGetValue(result.Name, out var stepInfo) || stepInfo == null)
             {
-                var firstColumn = result.Columns.FirstOrDefault();
-                if (firstColumn?.Data != null)
-                {
-                    object? value = firstColumn.Data.Cast<object?>().FirstOrDefault();
-                    string? formatted = value?.ToString();
-
-                    // Use 'formatted' safely here
-                }
+#if DEBUG
+                Debug.WriteLine($"⚠️ Result for unknown step: {result.Name}");
+#endif
+                return;
             }
-            else
+
+            var firstColumn = result.Columns.FirstOrDefault();
+            if (firstColumn?.Data != null)
             {
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine($"⚠️ Result for unknown step: {result.Name}");
+                object? value = firstColumn.Data.Cast<object?>().FirstOrDefault();
+                string? formatted = value?.ToString();
+                stepInfo.ResultValue = formatted ?? string.Empty;
+
+#if DEBUG
+                Debug.WriteLine($"📊 Result published for '{stepInfo.Name}': {stepInfo.ResultValue}");
+#endif
             }
         }
     }

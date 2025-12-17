@@ -2,10 +2,6 @@
 
 namespace FTS_OperatorGUI
 {
-    public static class AppSettings
-    {
-        public static bool EnableDebugLog { get; set; } = false;
-    }
 
     public enum MessageType
     {

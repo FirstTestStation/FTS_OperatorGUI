@@ -33,7 +33,6 @@ namespace FTS_OperatorGUI
                     _label = value;
                     RaisePropertyChanged(nameof(Label));
                     RaisePropertyChanged(nameof(AccessibleName));
-                    //   Debug.WriteLine($"StatusFilter: Label set to '{value}'. AccessibleName: {AccessibleName}");
                 }
             }
         }
@@ -61,7 +60,6 @@ namespace FTS_OperatorGUI
                     _count = value;
                     RaisePropertyChanged(nameof(Count));
                     RaisePropertyChanged(nameof(AccessibleName));
-                    //  Debug.WriteLine($"StatusFilter: Count set to {value}. AccessibleName: {AccessibleName}");
                 }
             }
         }
@@ -74,7 +72,6 @@ namespace FTS_OperatorGUI
                 var safeEmoji = string.IsNullOrWhiteSpace(Emoji) ? "" : Emoji;
                 var safeLabel = string.IsNullOrWhiteSpace(Label) ? "Unnamed" : Label;
                 var result = $"{safeEmoji} {safeLabel} ({Count})".Trim();
-                //    Debug.WriteLine($"StatusFilter: Calculated AccessibleName: '{result}'");
                 return result;
             }
         }

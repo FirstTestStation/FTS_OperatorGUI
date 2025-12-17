@@ -9,6 +9,8 @@ namespace FTS_OperatorGUI.Controls
 {
     public partial class StandardDialogControl : UserControl
     {
+        private const int CountdownDisplayThresholdSeconds = 600;
+
         private DispatcherTimer? _timer;
         private int _secondsLeft;
         public DialogButton? Result { get; private set; }
@@ -91,7 +93,10 @@ namespace FTS_OperatorGUI.Controls
 
         public void StartCountdown(TimeSpan timeout)
         {
-            if (timeout <= TimeSpan.Zero)
+            int totalSeconds = (int)Math.Ceiling(timeout.TotalSeconds);
+
+            // Hide countdown if timeout is very large
+            if (totalSeconds <= 0 || totalSeconds > CountdownDisplayThresholdSeconds)
             {
                 CountdownText.Visibility = Visibility.Collapsed;
                 return;

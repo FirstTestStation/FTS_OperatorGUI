@@ -85,7 +85,9 @@ namespace FTS_OperatorGUI.Controls
                 return;
             }
 
+#if DEBUG
             Debug.WriteLine($"Serial Number entered: {SerialNumber}");
+#endif
 
             if (Application.Current.MainWindow.FindName("MainDialogHost") is DialogHost host)
             {

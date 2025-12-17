@@ -78,10 +78,13 @@ namespace FTS_OperatorGUI
                 };
 
                 OpenTap.UserInput.SetInterface(new FTS_OperatorGUI.WpfUserInput());
-                System.Diagnostics.Debug.WriteLine("UserInput.Interface = " + OpenTap.UserInput.GetInterface()?.GetType().Name);
+#if DEBUG
+            System.Diagnostics.Debug.WriteLine("UserInput.Interface = " + OpenTap.UserInput.GetInterface()?.GetType().Name);
+#endif
 
-                InitializeMessageBusHandler();
-                SetupLogging();
+            InitializeMessageBusHandler();
+
+            SetupLogging();
 
                 // Listen for key presses
                 this.PreviewKeyDown += MainWindow_PreviewKeyDown;
@@ -144,7 +147,7 @@ namespace FTS_OperatorGUI
 
         private void Step_PropertyChanged(object? sender, PropertyChangedEventArgs e)
             {
-                if (e.PropertyName == nameof(StepInfo.Passed))
+                if (e.PropertyName == nameof(StepInfo.TestState))
                 {
                     var step = sender as StepInfo;
                     if (step != null)
@@ -189,8 +192,10 @@ namespace FTS_OperatorGUI
                     var rowPeer = UIElementAutomationPeer.CreatePeerForElement(row);
                     var rowRect = rowPeer?.GetBoundingRectangle();
 
+#if DEBUG
                     System.Diagnostics.Debug.WriteLine(
                         $"Row {dg.ItemContainerGenerator.IndexFromContainer(row)} BoundingRectangle: {rowRect}, Visibility: {row.Visibility}");
+#endif
 
                     foreach (var column in dg.Columns)
                     {
@@ -199,9 +204,10 @@ namespace FTS_OperatorGUI
                         {
                             var cellPeer = UIElementAutomationPeer.CreatePeerForElement(cellContent);
                             var cellRect = cellPeer?.GetBoundingRectangle();
-
+#if DEBUG
                             System.Diagnostics.Debug.WriteLine(
                                 $"  Cell in column {column.Header} BoundingRectangle: {cellRect}, Focusable: {cellContent.Focusable}");
+#endif
                         }
                     }
                 }
@@ -289,8 +295,9 @@ namespace FTS_OperatorGUI
             _guiListener = new GuiResultListener(testPlanModel.StatusFilters);
 
 
-            if (AppSettings.EnableDebugLog)
-                Debug.WriteLine($"[MainWindow] _guiListener hash: {_guiListener.GetHashCode()}");
+#if DEBUG
+            Debug.WriteLine($"[MainWindow] _guiListener hash: {_guiListener.GetHashCode()}");
+#endif
 
             _guiListener.OnLogReported += (msg, levelString) =>
             {
@@ -301,8 +308,9 @@ namespace FTS_OperatorGUI
 
                 if (ShouldDisplay(level.ToString()))
                 {
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"Report called: level={level}, message={msgTimeOnly}");
+#if DEBUG
+                    Debug.WriteLine($"Report called: level={level}, message={msgTimeOnly}");
+#endif
 
                     AppendMessageToStatusBox(msgTimeOnly, GetBrushForLogLevel(level));
                 }
@@ -333,8 +341,9 @@ namespace FTS_OperatorGUI
             );
 
             OpenTap.Log.AddListener(_guiLogListener);
-            if (AppSettings.EnableDebugLog)
-                Debug.WriteLine("✅ SetupLogging complete");
+#if DEBUG
+            Debug.WriteLine("✅ SetupLogging complete");
+#endif
         }
 
 
@@ -345,8 +354,9 @@ namespace FTS_OperatorGUI
             {
                 Application.Current.Dispatcher.Invoke(() =>
                 {
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"🔁RefreshLogDisplay triggered by {(sender as StatusFilter)?.Label} toggle");
+#if DEBUG
+                    Debug.WriteLine($"🔁RefreshLogDisplay triggered by {(sender as StatusFilter)?.Label} toggle");
+#endif
                     RefreshLogDisplay();
                 });
             }
@@ -428,8 +438,9 @@ namespace FTS_OperatorGUI
 
                     // The Debug log is kept here to confirm the path was selected, 
                     // even if the file loading failed inside LoadTestPlanFile.
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"TestPlanPath set to: {fullPath}");
+#if DEBUG
+                    Debug.WriteLine($"TestPlanPath set to: {fullPath}");
+#endif
                 }
             }
         }
@@ -440,7 +451,9 @@ namespace FTS_OperatorGUI
             if (DataContext is TestPlanModel testPlanModel && sender is TextBox tb)
             {
                 testPlanModel.SerialNumber = tb.Text;
+#if DEBUG
                 Debug.WriteLine($"TestPlanModel SerialNumber set to: {testPlanModel.SerialNumber}");
+#endif
             }
         }
 
@@ -462,6 +475,7 @@ namespace FTS_OperatorGUI
         private void RunTest_Click(object sender, RoutedEventArgs e)
         {
             if (_isRunning) return;
+
             if (DataContext is not TestPlanModel testPlanModel)
                 return;
 
@@ -483,54 +497,35 @@ namespace FTS_OperatorGUI
                 return;
             }
 
+            // ------------------------------------------------
+            // GUI-level listeners ONLY
+            // ------------------------------------------------
             _stepResultListener = new StepResultListener(testPlanModel);
 
             var resultListeners = new List<ResultListener>
-            {
-                _tapListener!,
-                _stepResultListener
-            }.Where(x => x != null).ToList();
+    {
+        _tapListener!,
+        _stepResultListener
+    }.Where(l => l != null).ToList();
 
+            // ------------------------------------------------
+            // Prepare steps BEFORE execution
+            // ------------------------------------------------
+            ExpandAllSteps(testPlanModel.PlanSteps);
+            BuildFlatSteps(testPlanModel.PlanSteps);
 
-
-            // Add optional plugin-based listeners (e.g., CSV)
-            try
-            {
-                var optionalListeners = ResultListenerHelper.ConfigureResultListeners();
-                foreach (var listener in optionalListeners)
-                {
-                    // Avoid duplicates of the same type
-                    if (!resultListeners.Any(l => l.GetType() == listener.GetType()))
-                    {
-                        resultListeners.Add(listener);
-                        //  AppendMessageToStatusBox($"🧩 Added plugin listener: {listener.GetType().Name}", Brushes.DarkCyan);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                AppendMessageToStatusBox($"⚠️ Failed to load extra listeners: {ex.Message}", Brushes.OrangeRed);
-            }
-
-            // 👇 Expand all steps and rebuild the flat list BEFORE running the test
-            if (testPlanModel.LoadedTestPlan != null)
-            {
-                ExpandAllSteps(testPlanModel.PlanSteps);
-                BuildFlatSteps(testPlanModel.PlanSteps);
-            }
-
-
-
-            // 👇 Run the plan with all active listeners
+            // ------------------------------------------------
+            // Run test (CSV is added inside RunTestPlan)
+            // ------------------------------------------------
             testPlanModel.RunTestPlan(resultListeners, () =>
             {
                 _isRunning = false;
                 PlayToggleButton.IsChecked = false;
                 PlayToggleButton.IsEnabled = true;
                 StopButton.IsEnabled = false;
-
             });
         }
+
 
 
         private void AppendMessageToStatusBox(string message, Brush color)
@@ -626,8 +621,9 @@ namespace FTS_OperatorGUI
                 // --- Update recent plans list ---
                 AddToRecentPlans(fullPath);
 
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine($"TestPlan Loaded: {fullPath}");
+#if DEBUG
+                Debug.WriteLine($"TestPlan Loaded: {fullPath}");
+#endif
             }
             catch (OpenTap.TestPlan.PlanLoadException ex)
             {
@@ -762,10 +758,14 @@ namespace FTS_OperatorGUI
       
         private void InstallPlugin_Click(object sender, RoutedEventArgs e)
         {
+            string cachePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OpenTAP","PackageCache");
+
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
                 Filter = "TAPPackage (*.TapPackage)|*.TapPackage",
-                Multiselect = true
+                Multiselect = true,
+                InitialDirectory = cachePath
             };
 
             if (dlg.ShowDialog() == true)
@@ -866,7 +866,7 @@ namespace FTS_OperatorGUI
 
                 Dispatcher.Invoke(() =>
                 {
-                    StatusBox.AppendText($"Finished: tap {arguments}\n\n");
+                    StatusBox.AppendText($"Finished: tap {arguments}\n\n>>> Please restart Operator GUI");
                     StatusBox.ScrollToEnd();
                 });
             }
@@ -901,8 +901,9 @@ namespace FTS_OperatorGUI
                 // 2. Update the recent list
                 AddToRecentTestSettings(fullPath);
 
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine($"TapSettings Loaded: {fullPath}");
+#if DEBUG
+                Debug.WriteLine($"TapSettings Loaded: {fullPath}");
+#endif
             }
             catch (Exception ex)
             {
@@ -1153,25 +1154,9 @@ namespace FTS_OperatorGUI
                 element.TextRunProperties.SetForegroundBrush(color);
             });
         }
-    }
+    
 
-    public class VerdictToBrushConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            // If the value is null, return a neutral color (e.g., gray)
-            if (value == null)
-                return Brushes.Gray;  // Not run or verdict not set yet
-
-            // If the value is of type bool (i.e., test passed or failed)
-            if (value is bool passed)
-            {
-                return passed ? Brushes.Green : Brushes.Red; // Green for passed, Red for failed
-            }
-
-            // Optional: handle other types or cases if needed
-            return Brushes.Blue; // Default color if not handled
-        }
+  
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {

@@ -25,8 +25,9 @@ namespace FTS_OperatorGUI
             _logCallback = logCallback ?? throw new ArgumentNullException(nameof(logCallback));
             _statusFilters = statusFilters ?? throw new ArgumentNullException(nameof(statusFilters));
             Name = "GUI_Log_Listener";
-
+#if DEBUG
             Debug.WriteLine($"[GuiLogListener] Created instance #{_instanceId}");
+#endif
         }
 
         public void EventsLogged(IEnumerable<Event> events)
@@ -54,7 +55,9 @@ namespace FTS_OperatorGUI
 
                 string message = ev.GetType().GetField("Message")?.GetValue(ev) as string ?? "";
 
+#if DEBUG
                 Debug.WriteLine($"[GuiLogListener #{_instanceId}] Source={source}, Message={message}");
+#endif
 
                 // Capture DUT SerialNumber if not set
                 if (TestPlanModel.Instance != null && string.IsNullOrEmpty(TestPlanModel.Instance.SerialNumber))
@@ -96,7 +99,9 @@ namespace FTS_OperatorGUI
                 else
                 {
                     // Fallback: Dispatcher is not ready, maybe log to console
+#if DEBUG
                     Debug.WriteLine($"⚠️ Dispatcher unavailable. Log: {line}");
+#endif
                 }
 
             }

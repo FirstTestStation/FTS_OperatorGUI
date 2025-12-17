@@ -33,7 +33,9 @@ namespace FTS_OperatorGUI
 
                 if (string.IsNullOrEmpty(settingsPath))
                 {
+#if DEBUG
                     Debug.WriteLine($"Missing '{SettingsTag}' element in TestPlan XML.");
+#endif
                     return null;
                 }
 
@@ -44,7 +46,9 @@ namespace FTS_OperatorGUI
                 // 1️⃣ Check the primary path
                 if (File.Exists(primaryFullPath))
                 {
+#if DEBUG
                     Debug.WriteLine($"Settings file found at primary path: {primaryFullPath}");
+#endif
                     return primaryFullPath;
                 }
 
@@ -54,7 +58,10 @@ namespace FTS_OperatorGUI
                     string altFullPath = Path.Combine(altPath, Path.GetFileName(settingsPath));
                     if (File.Exists(altFullPath))
                     {
+#if DEBUG
                         Debug.WriteLine($"Settings file found at alternate path: {altFullPath}");
+#endif
+
                         return altFullPath;
                     }
                 }
@@ -69,7 +76,9 @@ namespace FTS_OperatorGUI
                         {
                             if (!string.IsNullOrEmpty(recentFile) && File.Exists(recentFile))
                             {
+#if DEBUG
                                 Debug.WriteLine($"Settings file found in recent list: {recentFile}");
+#endif
                                 return recentFile;
                             }
                         }
@@ -77,16 +86,22 @@ namespace FTS_OperatorGUI
                 }
                 catch (Exception rex)
                 {
+#if DEBUG
                     Debug.WriteLine($"Error accessing recent settings list: {rex.Message}");
+#endif
                 }
 
                 // ❌ Not found anywhere
+#if DEBUG
                 Debug.WriteLine("Settings file not found in primary, alternate, or recent paths.");
+#endif
                 return null;
             }
             catch (Exception ex)
             {
+#if DEBUG
                 Debug.WriteLine($"Error reading TestPlan XML '{testPlanFilePath}': {ex.Message}");
+#endif
                 return null;
             }
         }

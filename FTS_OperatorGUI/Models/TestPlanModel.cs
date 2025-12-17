@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using static FTS_OperatorGUI.StepResultListener;
@@ -18,6 +19,8 @@ namespace FTS_OperatorGUI
         public ObservableCollection<StatusMessage> AllMessages { get; set; } = new();
         public ObservableCollection<StatusMessage> FilteredMessages { get; } = new();
         public bool IsTapSettingsLoaded { get; set; } = false;
+
+        private ResultListener? _csvResultListener;
 
 
         public ObservableCollection<StatusFilter> StatusFilters { get; } = new()
@@ -274,37 +277,36 @@ namespace FTS_OperatorGUI
             TestTime = elapsed.ToString(@"mm\:ss\:fff");
         }
 
-   
 
-
-
-        public void RunTestPlan(IEnumerable<ResultListener> listeners, Action? onComplete = null)
+        public void RunTestPlan(IEnumerable<ResultListener> customListeners, Action? onComplete = null)
         {
-
-
-            ResultListenerHelper.ConfigureResultListeners(); // Call to initialize and set the global path
-
             Task.Run(async () =>
             {
-                // SessionLogs.Initialize("SessionLogs/OperatorGUI.txt");
-                var tapTrace = OpenTap.Log.CreateSource("TestResult");
-                tapTrace.TraceEvent(LogEventType.Information, 0, "OpenTAP TraceSource is working!");
-
-                try { await PluginManager.SearchAsync().ConfigureAwait(false); }
+                // ----------------------------------------------------
+                // 1️⃣ Plugin discovery
+                // ----------------------------------------------------
+                try
+                {
+                    await PluginManager.SearchAsync().ConfigureAwait(false);
+                }
                 catch (Exception ex)
                 {
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"Plugin search failed: {ex.Message}");
                     Application.Current.Dispatcher.Invoke(() =>
                     {
-                        StatusText = "Plugin discovery failed.";
+                        StatusText = $"Plugin discovery failed: {ex.Message}";
                         TestPlanRunning = false;
                     });
                     return;
                 }
 
+                // ----------------------------------------------------
+                // 2️⃣ Load TestPlan
+                // ----------------------------------------------------
                 TestPlan testPlan;
-                try { testPlan = TestPlan.Load(TestPlanPath); }
+                try
+                {
+                    testPlan = TestPlan.Load(TestPlanPath);
+                }
                 catch (TestPlan.PlanLoadException ex)
                 {
                     Application.Current.Dispatcher.Invoke(() =>
@@ -315,102 +317,134 @@ namespace FTS_OperatorGUI
                     return;
                 }
 
+                // ----------------------------------------------------
+                // 3️⃣ Prepare UI
+                // ----------------------------------------------------
                 Application.Current.Dispatcher.Invoke(() =>
                 {
+                    if (Application.Current.MainWindow is MainWindow mw &&
+                        mw.DataContext is TestPlanModel model)
+                    {
+                        ResetStepStatuses(model.FlatSteps);
+                        model.AllMessages.Clear();
+                        model.FilteredMessages.Clear();
+                        foreach (var filter in model.StatusFilters)
+                            filter.Count = 0;
 
-                        if (Application.Current.MainWindow is MainWindow mw &&
-                            mw.DataContext is TestPlanModel model)
-                        {
-                            ResetStepStatuses(model.FlatSteps); // Use your top-level step collection
-                            model.AllMessages.Clear();
-                            model.FilteredMessages.Clear();
-                            foreach (var filter in model.StatusFilters)
-                                filter.Count = 0;
+                        mw.StatusBox.Clear();
+                        mw.StatusBox.ScrollToHome();
+                    }
 
-                            // Clear StatusBox text
-                            mw.StatusBox.Text = string.Empty;
-                            mw.StatusBox.ScrollToHome();
-                        }
-                    
                     PlanVerdict = Verdict.Inconclusive;
                     TestPlanRunning = true;
+                    _testStartTime = DateTime.Now;
                 });
 
-                source = new CancellationTokenSource();
-                foreach (var listener in listeners)
+                // ----------------------------------------------------
+                // 4️⃣ Build ResultListener list (Log + custom + SINGLE CSV)
+                // ----------------------------------------------------
+                var allListeners = new List<ResultListener> { new LogResultListener() };
+                allListeners.AddRange(customListeners);
+
+                var csvType = ResultListenerHelper.GetCsvResultListenerType();
+                if (csvType != null && !allListeners.Any(l => l.GetType() == csvType))
+                {
+                    _csvResultListener = (ResultListener)Activator.CreateInstance(csvType)!;
+                    allListeners.Add(_csvResultListener);
+                }
+
+                // ----------------------------------------------------
+                // 5️⃣ Attach ILogListeners
+                // ----------------------------------------------------
+                foreach (var listener in customListeners)
+                {
                     if (listener is ILogListener logListener)
                         OpenTap.Log.AddListener(logListener);
+                }
 
+                // ----------------------------------------------------
+                // 6️⃣ Metadata (Serial Number)
+                // ----------------------------------------------------
                 var metaData = new List<ResultParameter>
-                {
-                    new("", "SN", SerialNumber, new MetaDataAttribute(false, "SN"))
-                };
+        {
+            new ResultParameter(
+                "",
+                "SerialNumber",
+                SerialNumber,
+                new MetaDataAttribute(false, "SerialNumber"))
+        };
 
+                source = new CancellationTokenSource();
 
                 try
                 {
-                    var run = await testPlan.ExecuteAsync(listeners, metaData, null, source.Token).ConfigureAwait(false);
+                    // ------------------------------------------------
+                    // 7️⃣ Execute TestPlan
+                    // ------------------------------------------------
+                    var run = await testPlan
+                        .ExecuteAsync(allListeners, metaData, null, source.Token)
+                        .ConfigureAwait(false);
 
-                    // Update PlanVerdict on UI thread
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         PlanVerdict = run.Verdict;
-                        // Save last verdict to decide if StatusBos is cleared or not
                         _lastTestVerdict = run.Verdict;
-
-
                     });
                 }
                 catch (Exception ex)
                 {
-                    if (AppSettings.EnableDebugLog)
-                        Debug.WriteLine($"Test plan execution failed: {ex.Message}");
-                    Application.Current.Dispatcher.Invoke(() => StatusText = "Test plan execution error.");
+                    Application.Current.Dispatcher.Invoke(() =>
+                    {
+                        StatusText = $"Test execution error: {ex.Message}";
+                    });
                 }
                 finally
                 {
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         TestPlanRunning = false;
+
+                        // Completion callback
                         onComplete?.Invoke();
 
-
                         var duration = DateTime.Now - _testStartTime;
-                        var finalVerdict = PlanVerdict;
 
-
-                        var timestamp = DateTime.Now;
-                        var source = "Total";
-
-                        //  var level = LogLevel.Summary;
-                        var level = ConvertVerdictToLogLevel(finalVerdict);
-                        var summaryMessage = $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {finalVerdict.ToString().ToUpper()}";
-
+                        // Summary log
                         MessageBus?.Invoke(
-                            timestamp,
-                            level,
-                            source,
-                            summaryMessage
+                            DateTime.Now,
+                            ConvertVerdictToLogLevel(PlanVerdict),
+                            "Total",
+                            $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {PlanVerdict}"
                         );
 
-                        OnTestCompleted(finalVerdict);
+       
+
+                        // Final result handling
+                        OnTestCompleted(PlanVerdict);
                     });
 
-
-
-                    foreach (var listener in listeners)
+                    // ------------------------------------------------
+                    // 8️⃣ Cleanup log listeners
+                    // ------------------------------------------------
+                    foreach (var listener in customListeners)
+                    {
                         if (listener is ILogListener logListener)
                             OpenTap.Log.RemoveListener(logListener);
+                    }
                 }
             });
         }
+
+
+
+
 
         // Recursive reset for all StepInfo objects
         public void ResetStepStatuses(IEnumerable<StepInfo> steps)
         {
             foreach (var step in steps)
             {
-                step.TestStatus = null; // Reset status -> triggers IconSymbol update
+                step.TestState = null; // Reset status -> triggers IconSymbol update
 
                 // If the step has children, reset them too
                 if (step.Children != null && step.Children.Any())
@@ -448,54 +482,51 @@ namespace FTS_OperatorGUI
 
         public void AbortTestPlan() => source?.Cancel();
 
-
         public void OnTestCompleted(Verdict result)
         {
+            if (!(Application.Current.MainWindow is MainWindow mw) ||
+                !(mw.DataContext is TestPlanModel model))
+                return;
 
-            if (Application.Current.MainWindow is MainWindow mw &&
-                mw.DataContext is TestPlanModel model && !string.IsNullOrWhiteSpace(model.SerialNumber))
+            // Get final CSV and log paths
+            var (csvPath, logPath) = ResultListenerHelper.GetFinalResultPaths(model.SerialNumber ?? string.Empty);
+
+
+            Application.Current.Dispatcher.Invoke(() =>
             {
-                string fullCsvPath = ResultListenerHelper.GetValidatedCsvFullPath(model.SerialNumber);
-                Debug.WriteLine(fullCsvPath);
-
-                if (!string.IsNullOrEmpty(fullCsvPath))
+                // Structured logging with SUMMARY
+                if (!string.IsNullOrEmpty(csvPath))
                 {
-                    // --- Structured Logging Parameters ---
-                    DateTime timestamp = DateTime.Now;
-                    LogLevel level = LogLevel.Summary; // Results saved is an informational status
-                    string source = "Save";
-                    string mess = $"Results Saved: {fullCsvPath}";
-                    // -------------------------------------
-
-                    // ✅ Ensure the call is on the UI thread
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        // Calling the structured MessageBus: Action<DateTime, LogLevel, string, string>
-                        MessageBus?.Invoke(
-                            timestamp,
-                            level,
-                            source,
-                            mess
-                        );
-                    });
-
-                    Debug.WriteLine(mess);
-                }
-                else
-                {
-                    Debug.WriteLine("Serial number is null or empty — cannot send Summary message.");
+                    MessageBus?.Invoke(
+                        DateTime.Now,
+                        LogLevel.Summary,
+                        "Save",
+                        $"CSV: {csvPath}"
+                    );
                 }
 
-                if (result == Verdict.Pass)
+                if (!string.IsNullOrEmpty(logPath))
                 {
-                    Debug.WriteLine("Test passed → clearing serial number.");
-                    LastSerialNumber = null;
-                    model.SerialNumber = string.Empty; // update binding
+                    MessageBus?.Invoke(
+                        DateTime.Now,
+                        LogLevel.Summary,
+                        "Save",
+                        $"Log: {logPath}"
+                    );
                 }
-                else if (result == Verdict.Fail)
-                {
-                    Debug.WriteLine($"Test failed → retaining serial number: {LastSerialNumber}");
-                }
+
+            });
+
+#if DEBUG
+            Debug.WriteLine($"CSV: {csvPath}");
+            Debug.WriteLine($"Log: {logPath}");
+#endif
+
+            // Clear serial number if test passed
+            if (result == Verdict.Pass && !string.IsNullOrWhiteSpace(model.SerialNumber))
+            {
+                LastSerialNumber = null;
+                model.SerialNumber = string.Empty;
             }
         }
 
@@ -522,8 +553,9 @@ namespace FTS_OperatorGUI
             }
             catch (Exception ex)
             {
-                if (AppSettings.EnableDebugLog)
-                    Debug.WriteLine($"Failed to load steps: {ex.Message}");
+#if DEBUG
+                Debug.WriteLine($"Failed to load steps: {ex.Message}");
+#endif
             }
         }
 
