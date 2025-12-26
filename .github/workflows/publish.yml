@@ -1,0 +1,39 @@
+name: Build and Release OpenTAP GUI
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build_and_release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Setup OpenTAP
+        uses: opentap/setup-opentap@v1.0
+        with:
+          version: '9.31.0'
+          packages: 'SDK'
+
+      - name: Publish App
+        run: dotnet publish -c Release -r win-x64 --self-contained true /p:PublishSingleFile=false -o ./publish
+
+      - name: Zip and Release
+        shell: pwsh
+        run: |
+          Compress-Archive -Path ./publish/* -DestinationPath ./OperatorGUI.zip
+          
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: OperatorGUI.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
