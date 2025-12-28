@@ -168,6 +168,8 @@ namespace FTS_OperatorGUI
                     {
 #if DEBUG
                         Debug.WriteLine($"[WpfUserInput] ❌ Failed to set {targetProp.Name}: {ex.Message}");
+#else
+                        _ = ex; // This "uses" the variable to silence the warning
 #endif
                     }
                 }

@@ -1,6 +1,5 @@
 ﻿#nullable enable
 using System.Collections.Specialized;
-using System.Diagnostics;
 using System.IO;
 using System.Xml.Linq;
 
@@ -88,6 +87,8 @@ namespace FTS_OperatorGUI
                 {
 #if DEBUG
                     Debug.WriteLine($"Error accessing recent settings list: {rex.Message}");
+#else
+                    _ = rex; // This "uses" the variable to silence the warning
 #endif
                 }
 
@@ -101,6 +102,8 @@ namespace FTS_OperatorGUI
             {
 #if DEBUG
                 Debug.WriteLine($"Error reading TestPlan XML '{testPlanFilePath}': {ex.Message}");
+#else
+                _ = ex; // This "uses" the variable to silence the warning
 #endif
                 return null;
             }

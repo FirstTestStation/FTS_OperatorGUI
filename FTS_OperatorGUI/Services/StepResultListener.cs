@@ -110,6 +110,8 @@ namespace FTS_OperatorGUI
                 {
 #if DEBUG
                     Debug.WriteLine($"⚠️ Exception updating StepInfo for '{stepRun.TestStepName}': {ex}");
+#else
+                    _ = ex; // This "uses" the variable to silence the warning
 #endif
                 }
             });

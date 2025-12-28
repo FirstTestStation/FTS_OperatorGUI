@@ -559,6 +559,8 @@ namespace FTS_OperatorGUI
             {
 #if DEBUG
                 Debug.WriteLine($"Failed to load steps: {ex.Message}");
+#else
+                _ = ex; // This "uses" the variable to silence the warning
 #endif
             }
         }

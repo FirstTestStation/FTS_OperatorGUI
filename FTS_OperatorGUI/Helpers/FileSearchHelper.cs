@@ -1,6 +1,4 @@
-﻿using System;
-using System.IO;
-using System.Linq;
+﻿using System.IO;
 
 public static class FileSearchHelper
 {
@@ -70,6 +68,8 @@ public static class FileSearchHelper
         {
 #if DEBUG
             Console.WriteLine($"[FileSearchHelper] Error searching '{fileName}': {ex.Message}");
+#else
+            _ = ex; // This "uses" the variable to silence the warning
 #endif
             return null;
         }
