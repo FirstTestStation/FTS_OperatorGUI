@@ -12,7 +12,7 @@ FTS_OperatorGUI/bin
 [Oo]bj/
 
 # WPF/XAML Temporary Files
-# This specifically excludes the files like FTS_OperatorGUI_*.wpftmp.*
+*_wpftmp.csproj
 *.wpftmp
 *.tmp
 *.vspscc
@@ -39,15 +39,3 @@ packages/
 [Dd]ebug/
 [Rr]elease/
 
-/FTS_OperatorGUI/FTS_OperatorGUI_3n54exwv_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_5ole4xjg_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_afaeh4i4_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_akjlef1i_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_cpkeykd4_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_czn4zpmd_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_i4a3yczk_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_jwyqn0l1_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_pgf2e3rj_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_y1e12mwd_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_y1vqidsa_wpftmp.csproj
-/FTS_OperatorGUI/FTS_OperatorGUI_z5pcsjs2_wpftmp.csproj

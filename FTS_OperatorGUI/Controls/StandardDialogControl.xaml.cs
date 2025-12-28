@@ -77,6 +77,12 @@ namespace FTS_OperatorGUI.Controls
             }
         }
 
+        public void SetResult(DialogButton result)
+        {
+            Result = result;
+        }
+
+
 
 
         private void OnButtonClicked(DialogButton button)

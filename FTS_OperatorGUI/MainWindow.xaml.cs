@@ -55,6 +55,13 @@ namespace FTS_OperatorGUI
 
                 InitializeComponent();
 
+                SetupLogging();
+
+                var settings = EngineSettings.Current;
+#if DEBUG
+            Debug.WriteLine($"SessionLogPath MainWindow = {settings.SessionLogPath}");
+#endif
+
             SetLogo("logo.png");
 
             // Example: Use assembly version from project properties
@@ -84,7 +91,7 @@ namespace FTS_OperatorGUI
 
             InitializeMessageBusHandler();
 
-            SetupLogging();
+
 
                 // Listen for key presses
                 this.PreviewKeyDown += MainWindow_PreviewKeyDown;
@@ -283,6 +290,8 @@ namespace FTS_OperatorGUI
 
         private void SetupLogging()
         {
+
+
             if (DataContext is not TestPlanModel model)
                 return;
 
@@ -564,8 +573,28 @@ namespace FTS_OperatorGUI
 
         private void LoadTestPlanFile(string fullPath, TestPlanModel testPlanModel)
         {
+            // --- Clear previous serial number ---
+            testPlanModel.SerialNumber = string.Empty;
+
             // --- Store test plan path ---
             testPlanModel.TestPlanPath = fullPath;
+
+            // Get the folder that contains fullPath
+            string? projectRoot = Path.GetDirectoryName(Path.GetFullPath(fullPath));
+            if (projectRoot == null)
+                throw new InvalidOperationException("Cannot determine root folder.");
+
+            // 3. Anchor the Engine to the Project Root
+            EngineSettings.LoadWorkingDirectory(projectRoot);
+
+            // 4. Set the OS current directory so relative batch files work
+            Directory.SetCurrentDirectory(projectRoot);
+
+#if DEBUG
+            Debug.WriteLine("Project Root set to: {0}", projectRoot);
+#endif
+
+
 
             // --- Extract .TapSettings path from the plan ---
             var helper = new LoadSettingHelper();

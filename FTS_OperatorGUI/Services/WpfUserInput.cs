@@ -1,11 +1,9 @@
 ﻿using FTS_OperatorGUI.Controls;
-using MaterialDesignThemes.Wpf;
 using OpenTap;
 using System;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Threading;
 
 namespace FTS_OperatorGUI
@@ -16,92 +14,64 @@ namespace FTS_OperatorGUI
 
         public void RequestUserInput(object settings, TimeSpan timeout, bool repeat)
         {
+#if DEBUG
+            Debug.WriteLine("[WpfUserInput] ENTER");
+#endif
+            var tapThread = TapThread.Current;
+            if (tapThread == null)
+            {
+#if DEBUG
+                Debug.WriteLine("[WpfUserInput] TapThread.Current is null");
+#endif
+                return;
+            }
+
             Application.Current.Dispatcher.Invoke(() =>
             {
-                // Ensure MainWindow and DialogHost exist
-                if (Application.Current.MainWindow is not Window mainWindow ||
-                    mainWindow.FindName("MainDialogHost") is not MaterialDesignThemes.Wpf.DialogHost host)
-                {
-#if DEBUG
-                    Debug.WriteLine("DialogHost 'MainDialogHost' not found.");
-#endif
+                if (Application.Current.MainWindow is not Window mainWindow)
                     return;
-                }
 
-                // -------------------------------------------------------------------
+                // -----------------------------------------
                 // 🔹 SerialNumber Handling
-                // -------------------------------------------------------------------
+                // -----------------------------------------
                 if (settings.GetType().GetProperty("SerialNumber") is PropertyInfo snProp)
                 {
                     string? currentValue = snProp.GetValue(settings)?.ToString()?.Trim();
                     if (!string.IsNullOrWhiteSpace(currentValue))
-                    {
-#if DEBUG
-                        Debug.WriteLine($"🔹 SerialNumber already present: {currentValue}");
-#endif
-                        return;
-                    }
+                        return; // already set
 
-                    string? serial = (mainWindow.DataContext is TestPlanModel tm) ? tm.SerialNumber?.Trim() : null;
-                    serial ??= LastSerialNumber;
-
-                    if (!string.IsNullOrWhiteSpace(serial))
-                    {
-#if DEBUG
-                        Debug.WriteLine($"✅ Using SerialNumber: {serial}");
-#endif
-                        snProp.SetValue(settings, serial);
-                        return;
-                    }
-
-                    // Ask user via dialog
                     var serialControl = new SerialNumberControl();
-                    string? serialResult = null;
 
-                    var frameSN = new DispatcherFrame();
-                    _ = host.ShowDialog(serialControl).ContinueWith(t =>
-                    {
-                        if (t.Result is string s && !string.IsNullOrWhiteSpace(s))
-                            serialResult = s;
-                        frameSN.Continue = false;
-                    });
+                    // Pre-fill last serial if available
+                    if (!string.IsNullOrEmpty(LastSerialNumber))
+                        serialControl.SetSerialNumber(LastSerialNumber);
 
-                    Dispatcher.PushFrame(frameSN);
+                    string? serialResult = serialControl.ShowDialogBlocking();
 
                     if (!string.IsNullOrWhiteSpace(serialResult))
                     {
                         snProp.SetValue(settings, serialResult);
                         LastSerialNumber = serialResult;
 
-                        if (mainWindow.DataContext is TestPlanModel tm2)
-                        {
-                            tm2.SerialNumber = serialResult;
+                        if (mainWindow.DataContext is TestPlanModel tm)
+                            tm.SerialNumber = serialResult;
+
 #if DEBUG
-                            Debug.WriteLine($"🔄 Synced SerialNumber to MainWindow: {serialResult}");
+                        Debug.WriteLine($"🔄 SerialNumber stored: {serialResult}");
 #endif
-                        }
                     }
 
-                    return;
-                }
-                // -------------------------------------------------------------------
-                // 🔹 Standard Dialog (existing code)
-                // -------------------------------------------------------------------
-                var messageProp = settings.GetType().GetProperty("Message");
-                var buttonsProp = settings.GetType().GetProperty("Buttons");
-                var pictureProp = settings.GetType().GetProperty("Picture");
-
-                if (messageProp == null || buttonsProp == null)
-                {
-#if DEBUG
-                    Debug.WriteLine("⚠️ Unknown input request – no handler found.");
-#endif
-                    return;
+                    return; // SerialNumber handled, skip standard dialog
                 }
 
-                string message = messageProp.GetValue(settings)?.ToString() ?? "";
-                object? rawButtons = buttonsProp.GetValue(settings);
-                string buttonName = rawButtons?.ToString() ?? "";
+                // -----------------------------------------
+                // 🔹 Standard Dialog Handling
+                // -----------------------------------------
+                string message = settings.GetType().GetProperty("Message")?.GetValue(settings)?.ToString()
+                                 ?? "No message provided";
+
+                string buttonName = settings.GetType().GetProperty("Buttons")?.GetValue(settings)?.ToString()
+                                    ?? "YesNo";
 
                 DialogButtons dialogButtons = buttonName switch
                 {
@@ -114,17 +84,31 @@ namespace FTS_OperatorGUI
                     "Abort" => DialogButtons.Abort,
                     "Retry" => DialogButtons.Retry,
                     "Ignore" => DialogButtons.Ignore,
-                    _ => DialogButtons.None
+                    _ => DialogButtons.YesNo
                 };
 
-                string? picturePath = (pictureProp?.GetValue(settings) as OpenTap.Picture)?.Source;
+                var pictureProp = settings.GetType().GetProperty("Picture");
+                string? picturePath = null;
 
-                var dialogControl = new StandardDialogControl(picturePath ?? "", message, dialogButtons);
+                if (mainWindow.DataContext is TestPlanModel tmModel &&
+                    pictureProp?.GetValue(settings) is OpenTap.Picture pic &&
+                    !string.IsNullOrWhiteSpace(pic.Source))
+                {
+                    string picFile = System.IO.Path.GetFileName(pic.Source);
 
-                // Start countdown BEFORE pushing frame
+                    if (!string.IsNullOrEmpty(tmModel.TestPlanPath))
+                        picturePath = FileSearchHelper.SearchFileUpAndDown(tmModel.TestPlanPath, picFile, "Pictures");
+                }
+
+                var dialogControl = new StandardDialogControl(
+                    picturePath ?? "",
+                    message,
+                    dialogButtons
+                );
+
                 dialogControl.StartCountdown(timeout);
 
-                var dialogWindow = new Window
+                var window = new Window
                 {
                     Content = dialogControl,
                     Owner = mainWindow,
@@ -135,18 +119,27 @@ namespace FTS_OperatorGUI
                 };
 
                 var frame = new DispatcherFrame();
-                dialogWindow.Closed += (s, e) => frame.Continue = false;
 
-                dialogWindow.Show();
+                tapThread.AbortToken.Register(() =>
+                {
+                    Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        if (window.IsVisible)
+                            window.Close();
+                        frame.Continue = false;
+                    }));
+                });
+
+                window.Closed += (_, _) => frame.Continue = false;
+
+                window.Show();
                 Dispatcher.PushFrame(frame);
 
-
-                DialogButton clicked = dialogControl.Result ?? DialogButton.None;
 #if DEBUG
-                Debug.WriteLine($"DialogButton clicked: {clicked}");
+                Debug.WriteLine($"[WpfUserInput] Dialog result = {dialogControl.Result}");
 #endif
 
-                // Handle enum input
+                // Map result to enum if needed
                 PropertyInfo? targetProp = buttonName switch
                 {
                     "YesNo" => settings.GetType().GetProperty("Input1"),
@@ -158,9 +151,9 @@ namespace FTS_OperatorGUI
                 {
                     string enumName = buttonName switch
                     {
-                        "YesNo" => clicked == DialogButton.Yes ? "Yes" : "No",
-                        "OkCancel" => clicked == DialogButton.Ok ? "Ok" : "Cancel",
-                        _ => clicked.ToString() ?? "None"
+                        "YesNo" => dialogControl.Result == DialogButton.Yes ? "Yes" : "No",
+                        "OkCancel" => dialogControl.Result == DialogButton.Ok ? "Ok" : "Cancel",
+                        _ => dialogControl.Result.ToString() ?? "None"
                     };
 
                     try
@@ -168,13 +161,13 @@ namespace FTS_OperatorGUI
                         object enumValue = Enum.Parse(targetProp.PropertyType, enumName);
                         targetProp.SetValue(settings, enumValue);
 #if DEBUG
-                        Debug.WriteLine($"✅ Stored {enumName} in {targetProp.Name}");
+                        Debug.WriteLine($"[WpfUserInput] ✅ Stored {enumName} in {targetProp.Name}");
 #endif
                     }
                     catch (Exception ex)
                     {
 #if DEBUG
-                        Debug.WriteLine($"❌ Failed to set {targetProp.Name}: {ex.Message}");
+                        Debug.WriteLine($"[WpfUserInput] ❌ Failed to set {targetProp.Name}: {ex.Message}");
 #endif
                     }
                 }

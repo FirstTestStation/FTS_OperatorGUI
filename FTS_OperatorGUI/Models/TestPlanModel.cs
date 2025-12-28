@@ -282,9 +282,18 @@ namespace FTS_OperatorGUI
         {
             Task.Run(async () =>
             {
-                // ----------------------------------------------------
-                // 1️⃣ Plugin discovery
-                // ----------------------------------------------------
+                // ------------------------------
+                // 1️⃣ Attach GUI log listeners early
+                // ------------------------------
+                foreach (var listener in customListeners)
+                {
+                    if (listener is ILogListener logListener)
+                        OpenTap.Log.AddListener(logListener);
+                }
+
+                // ------------------------------
+                // 2️⃣ Plugin discovery
+                // ------------------------------
                 try
                 {
                     await PluginManager.SearchAsync().ConfigureAwait(false);
@@ -299,9 +308,9 @@ namespace FTS_OperatorGUI
                     return;
                 }
 
-                // ----------------------------------------------------
-                // 2️⃣ Load TestPlan
-                // ----------------------------------------------------
+                // ------------------------------
+                // 3️⃣ Load TestPlan
+                // ------------------------------
                 TestPlan testPlan;
                 try
                 {
@@ -317,9 +326,9 @@ namespace FTS_OperatorGUI
                     return;
                 }
 
-                // ----------------------------------------------------
-                // 3️⃣ Prepare UI
-                // ----------------------------------------------------
+                // ------------------------------
+                // 4️⃣ Prepare UI
+                // ------------------------------
                 Application.Current.Dispatcher.Invoke(() =>
                 {
                     if (Application.Current.MainWindow is MainWindow mw &&
@@ -340,12 +349,13 @@ namespace FTS_OperatorGUI
                     _testStartTime = DateTime.Now;
                 });
 
-                // ----------------------------------------------------
-                // 4️⃣ Build ResultListener list (Log + custom + SINGLE CSV)
-                // ----------------------------------------------------
+                // ------------------------------
+                // 5️⃣ Build ResultListener list
+                // ------------------------------
                 var allListeners = new List<ResultListener> { new LogResultListener() };
                 allListeners.AddRange(customListeners);
 
+                // Optional CSV listener
                 var csvType = ResultListenerHelper.GetCsvResultListenerType();
                 if (csvType != null && !allListeners.Any(l => l.GetType() == csvType))
                 {
@@ -353,43 +363,36 @@ namespace FTS_OperatorGUI
                     allListeners.Add(_csvResultListener);
                 }
 
-                // ----------------------------------------------------
-                // 5️⃣ Attach ILogListeners
-                // ----------------------------------------------------
-                foreach (var listener in customListeners)
-                {
-                    if (listener is ILogListener logListener)
-                        OpenTap.Log.AddListener(logListener);
-                }
-
-                // ----------------------------------------------------
-                // 6️⃣ Metadata (Serial Number)
-                // ----------------------------------------------------
+                // ------------------------------
+                // 6️⃣ Metadata
+                // ------------------------------
                 var metaData = new List<ResultParameter>
         {
-            new ResultParameter(
-                "",
-                "SerialNumber",
-                SerialNumber,
-                new MetaDataAttribute(false, "SerialNumber"))
+            new ResultParameter("", "SerialNumber", SerialNumber, "SerialNumber")
         };
 
                 source = new CancellationTokenSource();
 
                 try
                 {
-                    // ------------------------------------------------
-                    // 7️⃣ Execute TestPlan
-                    // ------------------------------------------------
-                    var run = await testPlan
-                        .ExecuteAsync(allListeners, metaData, null, source.Token)
-                        .ConfigureAwait(false);
-
-                    Application.Current.Dispatcher.Invoke(() =>
+                    // ------------------------------
+                    // 7️⃣ Execute TestPlan inside a Session
+                    // ------------------------------
+                    using (Session.Create(SessionOptions.RedirectLogging | SessionOptions.OverlayComponentSettings))
                     {
-                        PlanVerdict = run.Verdict;
-                        _lastTestVerdict = run.Verdict;
-                    });
+                        var run = await testPlan.ExecuteAsync(
+                            allListeners,  // ResultListeners
+                            metaData,      // ResultParameters
+                            null,          // parent
+                            source.Token   // CancellationToken
+                        ).ConfigureAwait(false);
+
+                        Application.Current.Dispatcher.Invoke(() =>
+                        {
+                            PlanVerdict = run.Verdict;
+                            _lastTestVerdict = run.Verdict;
+                        });
+                    } // Session disposed here → logs fully written
                 }
                 catch (Exception ex)
                 {
@@ -400,16 +403,16 @@ namespace FTS_OperatorGUI
                 }
                 finally
                 {
+                    // ------------------------------
+                    // 8️⃣ UI completion
+                    // ------------------------------
                     Application.Current.Dispatcher.Invoke(() =>
                     {
                         TestPlanRunning = false;
-
-                        // Completion callback
                         onComplete?.Invoke();
 
                         var duration = DateTime.Now - _testStartTime;
 
-                        // Summary log
                         MessageBus?.Invoke(
                             DateTime.Now,
                             ConvertVerdictToLogLevel(PlanVerdict),
@@ -417,15 +420,14 @@ namespace FTS_OperatorGUI
                             $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {PlanVerdict}"
                         );
 
-       
-
-                        // Final result handling
                         OnTestCompleted(PlanVerdict);
                     });
 
-                    // ------------------------------------------------
-                    // 8️⃣ Cleanup log listeners
-                    // ------------------------------------------------
+                    // ------------------------------
+                    // 9️⃣ Cleanup GUI log listeners (safe after session)
+                    // ------------------------------
+                    OpenTap.Log.Flush();
+
                     foreach (var listener in customListeners)
                     {
                         if (listener is ILogListener logListener)
@@ -516,6 +518,8 @@ namespace FTS_OperatorGUI
                 }
 
             });
+
+
 
 #if DEBUG
             Debug.WriteLine($"CSV: {csvPath}");

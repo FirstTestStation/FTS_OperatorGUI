@@ -18,6 +18,13 @@
   </PropertyGroup>
 
 
+  <PropertyGroup>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>false</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+
   <!-- Packages -->
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
@@ -69,5 +76,60 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>
+
+
+
+  <Target Name="CopyOpenTAPFilesFromOutput" AfterTargets="Publish">
+    <ItemGroup>
+      <!-- Include all files inside the Dependencies folder -->
+      <OpenTapFiles Include="$(OutputPath)Dependencies\**\*" />
+    </ItemGroup>
+
+    <!-- Copy files while preserving folder structure -->
+    <Copy
+      SourceFiles="@(OpenTapFiles)"
+      DestinationFiles="@(OpenTapFiles->'$(PublishDir)Dependencies\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+
+    <ItemGroup>
+      <!-- Include all files inside the Dependencies folder -->
+      <OpenTapFiles Include="$(OutputPath)Packages\OpenTAP\**\*" />
+    </ItemGroup>
+
+
+
+    <!-- Copy files while preserving folder structure -->
+    <Copy
+      SourceFiles="@(OpenTapFiles)"
+      DestinationFiles="@(OpenTapFiles->'$(PublishDir)Packages\OpenTAP\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+
+
+  </Target>
+  <Target Name="IncludeOpenTapInPublish" BeforeTargets="ComputeFilesToPublish">
+    <ItemGroup>
+      <AdditionalPublishFiles Include="$(OutputPath)tap.*;$(OutputPath)OpenTap.Package.*" />
+
+      <ResolvedFileToPublish Include="@(AdditionalPublishFiles)">
+        <RelativePath>%(FileName)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopySettingsXmlToPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <!-- Only XML files directly under Settings, no subfolders -->
+      <SettingsXmlFiles Include="$(OutputPath)..\Settings\*.xml" />
+    </ItemGroup>
+
+    <Message Text="Copying Settings XML: @(SettingsXmlFiles)" Importance="high" />
+
+    <Copy
+      SourceFiles="@(SettingsXmlFiles)"
+      DestinationFolder="$(PublishDir)Settings\"
+      SkipUnchangedFiles="true" />
+  </Target>
+
 
 </Project>

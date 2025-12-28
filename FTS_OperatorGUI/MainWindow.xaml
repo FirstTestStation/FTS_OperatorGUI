@@ -301,6 +301,8 @@
           ScrollViewer.VerticalScrollBarVisibility="Auto"
           ScrollViewer.HorizontalScrollBarVisibility="Auto"
           ScrollViewer.CanContentScroll="True"
+          BorderBrush="{DynamicResource MaterialDesign.Brush.RadioButton.Outline}"
+          BorderThickness="1"                   
           Background="{DynamicResource MaterialDesign.Brush.Card.Background}"
           Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
           Visibility="Visible"
@@ -494,7 +496,7 @@
 
                     <!-- StatusBox with border -->
                     <Border Grid.Row="1"
-                            BorderBrush="{DynamicResource MaterialDesignDivider}"
+                            BorderBrush="{DynamicResource MaterialDesign.Brush.RadioButton.Outline}"
                             BorderThickness="1"
                             CornerRadius="4"
                             Background="{DynamicResource MaterialDesign.Brush.Background}"
