@@ -41,13 +41,6 @@
   </ItemGroup>
 
   <!-- ================================================= -->
-  <!-- DEFAULT OPENTAP SETTINGS (YOU PROVIDE THIS)        -->
-  <!-- ================================================= -->
-  <ItemGroup>
-    <None Include="OpenTapDefaults\Settings\Engine.xml" />
-  </ItemGroup>
-
-  <!-- ================================================= -->
   <!-- COPY OPENTAP RUNTIME AFTER PUBLISH                 -->
   <!-- ================================================= -->
   <Target Name="CopyOpenTapRuntime" AfterTargets="Publish">
@@ -79,25 +72,24 @@
 
   </Target>
 
-  <!-- ================================================= -->
-  <!-- COPY Settings  xml  files                           -->
-  <!-- ================================================= -->
   <Target Name="CopySettingsXmlToPublish" AfterTargets="Publish">
-    <Message Text="Preparing to copy XML files from bin\Release\net9.0-windows\Settings" Importance="high" />
+    <Message Text="Copying Settings XML files from $(TargetDir)..\Settings" Importance="high" />
 
-    <!-- Include all XML files from the net9.0-windows\Settings folder -->
+    <!-- Only XML files directly under Settings folder, no recursion -->
     <ItemGroup>
-      <SettingsXmlFiles Include="$(OutputPath)..\Settings\*.xml" />
+      <SettingsXmlFiles Include="$(TargetDir)..\Settings\*.xml" />
     </ItemGroup>
 
-    <Message Text="Found Settings XML files: @(SettingsXmlFiles)" Importance="high" />
+    <Message Text="Found Settings XML files: @(SettingsXmlFiles->'%(FullPath)')" Importance="high" />
 
-    <!-- Copy XML files to publish directory -->
     <Copy
       SourceFiles="@(SettingsXmlFiles)"
       DestinationFolder="$(PublishDir)Settings\"
       SkipUnchangedFiles="true" />
   </Target>
+
+
+
 
 
 </Project>
