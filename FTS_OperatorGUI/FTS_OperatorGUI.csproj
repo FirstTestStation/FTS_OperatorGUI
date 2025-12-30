@@ -37,7 +37,16 @@
   <ItemGroup>
     <None Include="Assets\Images\**\*.*">
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="Assets\Icons\Fts.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Icons\Fts.ico">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Resource>
   </ItemGroup>
 
   <!-- ================================================= -->
@@ -59,54 +68,11 @@
     <Message Text="OpenTAP Dependencies: @(OpenTapDependencies)" Importance="high" />
 
     <!-- Copy Packages -->
-    <Copy
-      SourceFiles="@(OpenTapPackages)"
-      DestinationFiles="@(OpenTapPackages->'$(PublishDir)Packages\OpenTAP\%(RecursiveDir)%(Filename)%(Extension)')"
-      SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(OpenTapPackages)" DestinationFiles="@(OpenTapPackages->'$(PublishDir)Packages\OpenTAP\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <!-- Copy Dependencies -->
-    <Copy
-      SourceFiles="@(OpenTapDependencies)"
-      DestinationFiles="@(OpenTapDependencies->'$(PublishDir)Dependencies\%(RecursiveDir)%(Filename)%(Extension)')"
-      SkipUnchangedFiles="true" />
-
+    <Copy SourceFiles="@(OpenTapDependencies)" DestinationFiles="@(OpenTapDependencies->'$(PublishDir)Dependencies\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>
-
-  <Target Name="CopySettingsXmlToPublish" AfterTargets="Publish">
-    <Message Text="=== Starting CopySettingsXmlToPublish Target ===" Importance="high" />
-
-    <!-- Settings folder in build output -->
-    <PropertyGroup>
-      <SettingsSourceFolder>$(TargetDir)..\Settings</SettingsSourceFolder>
-      <SettingsDestFolder>$(PublishDir)Settings</SettingsDestFolder>
-    </PropertyGroup>
-
-    <Message Text="Source Settings folder: $(SettingsSourceFolder)" Importance="high" />
-    <Message Text="Destination Settings folder: $(SettingsDestFolder)" Importance="high" />
-
-    <!-- Only XML files directly under Settings (no recursion) -->
-    <ItemGroup>
-      <SettingsXmlFiles Include="$(SettingsSourceFolder)\*.xml" />
-    </ItemGroup>
-
-    <Message Text="Number of Settings XML files found: @(SettingsXmlFiles->Count())" Importance="high" />
-    <Message Text="Settings XML files found: @(SettingsXmlFiles->'%(FullPath)')" Importance="high" />
-
-    <!-- Ensure destination folder exists -->
-    <MakeDir Directories="$(SettingsDestFolder)" />
-
-    <!-- Copy all files -->
-    <Copy
-        SourceFiles="@(SettingsXmlFiles)"
-        DestinationFolder="$(SettingsDestFolder)\"
-        SkipUnchangedFiles="true" />
-
-    <Message Text="=== Finished CopySettingsXmlToPublish Target ===" Importance="high" />
-  </Target>
-
-
-
-
 
 
 </Project>

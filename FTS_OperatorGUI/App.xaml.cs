@@ -10,8 +10,19 @@ namespace FTS_OperatorGUI
         {
             base.OnStartup(e);
 
-            // Fully qualify OpenTap.UserInput to avoid collisions with your namespaces
-            OpenTap.UserInput.SetInterface(new WpfUserInput());
+            try
+            {
+                OpenTap.UserInput.SetInterface(new WpfUserInput());
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    ex.ToString(),
+                    "Startup Exception",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         }
+
     }
 }

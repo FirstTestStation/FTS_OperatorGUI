@@ -11,7 +11,7 @@
         mc:Ignorable="d"
         Title="Operator GUI"
         Height="768" Width="1024"
-        Icon="pack://application:,,,/Assets/Icons/Fts.ico"
+        Icon="pack://application:,,,/assets/icons/fts.ico"
         Background="{DynamicResource MaterialDesign.Brush.Background}"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         TextElement.FontWeight="Bold"
