@@ -6,8 +6,9 @@ using System.Data.Common;
 using System.Diagnostics;
 using System.Reflection.Metadata;
 using System.Windows;
+using FTS_OperatorGUI.Services;
 
-namespace FTS_OperatorGUI
+namespace FTS_OperatorGUI.Services
 {
     public class TapResultListener : ResultListener, ILogListener, IDisposable
     {

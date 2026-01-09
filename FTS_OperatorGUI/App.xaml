@@ -19,8 +19,8 @@
                     Source="pack://application:,,,/MaterialDesignThemes.Wpf;component/Themes/MaterialDesign3.Defaults.xaml" />
 
                 <!-- Application styles -->
-                <ResourceDictionary
-                    Source="Assets/Styles/ButtonStyles.xaml" />
+                <ResourceDictionary Source="Controls/ButtonStyles.xaml" />
+
 
             </ResourceDictionary.MergedDictionaries>
 

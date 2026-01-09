@@ -4,8 +4,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Windows;
+using FTS_OperatorGUI.Models;
 
-namespace FTS_OperatorGUI
+namespace FTS_OperatorGUI.Services
 {
     public class StepResultListener : ResultListener
     {

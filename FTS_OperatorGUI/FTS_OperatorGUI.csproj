@@ -1,77 +1,131 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- ================================================= -->
-  <!-- BASIC APP SETTINGS                                -->
-  <!-- ================================================= -->
+  
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Icons\Fts.ico</ApplicationIcon>
 
-    <ApplicationIcon>Assets\Icons\Fts.ico</ApplicationIcon>
     <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
 
-    <!-- Publishing -->
-    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <LangVersion>latest</LangVersion>
+
+    <!-- IMPORTANT -->
+    <SelfContained>false</SelfContained>
     <PublishSingleFile>false</PublishSingleFile>
-    <PublishTrimmed>false</PublishTrimmed>
+
+    <OpenTapPackageDefinitionPath>package.xml</OpenTapPackageDefinitionPath>
+    <CreateOpenTapPackage>false</CreateOpenTapPackage>
   </PropertyGroup>
 
-  <!-- ================================================= -->
-  <!-- PACKAGES                                          -->
-  <!-- ================================================= -->
+
+  <ItemGroup>
+    <None Remove="Logo\changelogo.txt" />
+    <None Remove="Logo\logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Logo\changelogo.txt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+    <Content Include="Logo\logo.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    </Content>
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <PackageReference Include="Emoji.Wpf" Version="0.3.4" />
     <PackageReference Include="MaterialDesignColors" Version="5.3.0" />
     <PackageReference Include="MaterialDesignThemes" Version="5.3.0" />
     <PackageReference Include="MaterialDesignThemes.MahApps" Version="5.3.0" />
-    <PackageReference Include="OpenTAP" Version="9.31.0" />
+    <PackageReference Include="OpenTAP" Version="9.31.1" />
   </ItemGroup>
 
-  <!-- ================================================= -->
-  <!-- ASSETS                                            -->
-  <!-- ================================================= -->
   <ItemGroup>
-    <None Include="Assets\Images\**\*.*">
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-  <ItemGroup>
-    <None Remove="Assets\Icons\Fts.ico" />
-  </ItemGroup>
-  <ItemGroup>
-    <Resource Include="Assets\Icons\Fts.ico">
+    <Resource Include="Icons\Fts.ico">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
+    <None Include="package.xml">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <Resource Include="Controls\ButtonStyles.xaml" />
   </ItemGroup>
 
-  <!-- ================================================= -->
-  <!-- COPY OPENTAP RUNTIME AFTER PUBLISH                 -->
-  <!-- ================================================= -->
-  <Target Name="CopyOpenTapRuntime" AfterTargets="Publish">
+  <ItemGroup>
+    <Compile Update="Settings.Designer.cs">
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+    </Compile>
+  </ItemGroup>
 
-    <Message Text="========== MSBuild PATH DEBUG ==========" Importance="high" />
-    <Message Text="TargetDir  = $(TargetDir)" Importance="high" />
-    <Message Text="PublishDir = $(PublishDir)" Importance="high" />
+  <ItemGroup>
+    <None Update="Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
 
-    <!-- OpenTAP runtime exists ONLY in TargetDir -->
+  <Target Name="ValidatePackageVersion" BeforeTargets="Build">
+
+    <!-- Read package.xml -->
+    <XmlPeek XmlInputPath="package.xml" Query="/p:Package/@Version" Namespaces="&lt;Namespace Prefix='p' Uri='http://opentap.io/schemas/package' /&gt;">
+      <Output TaskParameter="Result" PropertyName="PackageXmlVersion" />
+    </XmlPeek>
+
+    <!-- Fail if mismatch -->
+    <Error Condition="'$(PackageXmlVersion)' != '$(Version)'" Text="Version mismatch: csproj Version=$(Version), package.xml Version=$(PackageXmlVersion)" />
+
+  </Target>
+
+
+
+
+
+  <Target Name="DebugPublishPaths" BeforeTargets="Publish">
+    <Message Importance="high" Text="--- Debugging Publish Paths ---" />
+    <Message Importance="high" Text="ProjectDir: $(ProjectDir)" />
+    <Message Importance="high" Text="PublishDir: $(PublishDir)" />
+    <Message Importance="high" Text="TargetDir: $(TargetDir)" />
+  </Target>
+
+  <Target Name="ManualTapPack" AfterTargets="Publish">
+    <!-- Folders to match package.xml -->
+    <PropertyGroup>
+      <RelativePackagePath>Packages\Fts_OperatorGUI\</RelativePackagePath>
+    </PropertyGroup>
+
+    <!-- Create target folders -->
+    <MakeDir Directories="$(PublishDir)$(RelativePackagePath)" />
+    <MakeDir Directories="$(PublishDir)$(RelativePackagePath)Logo\" />
+
+    <!-- Copy logo -->
+    <Copy SourceFiles="$(ProjectDir)Logo\logo.png" DestinationFolder="$(PublishDir)$(RelativePackagePath)Logo\" />
+    <Copy SourceFiles="$(ProjectDir)Logo\changelogo.txt" DestinationFolder="$(PublishDir)$(RelativePackagePath)Logo\" />
+
+    <!-- Copy main DLL -->
+    <Copy SourceFiles="$(TargetDir)FTS_OperatorGUI.dll" DestinationFolder="$(PublishDir)" />
+
+    <!-- Copy all support DLLs (NuGet + local) -->
     <ItemGroup>
-      <OpenTapPackages Include="$(TargetDir)Packages\OpenTAP\**\*" />
-      <OpenTapDependencies Include="$(TargetDir)Dependencies\**\*" />
+      <SupportDlls Include="$(TargetDir)*.dll" Exclude="FTS_OperatorGUI.dll;tap.dll" />
     </ItemGroup>
+    <Copy SourceFiles="@(SupportDlls)" DestinationFolder="$(PublishDir)$(RelativePackagePath)" />
 
-    <Message Text="OpenTAP Packages: @(OpenTapPackages)" Importance="high" />
-    <Message Text="OpenTAP Dependencies: @(OpenTapDependencies)" Importance="high" />
+    <!-- Copy package.xml -->
+    <Copy SourceFiles="$(ProjectDir)package.xml" DestinationFolder="$(PublishDir)" />
 
-    <!-- Copy Packages -->
-    <Copy SourceFiles="@(OpenTapPackages)" DestinationFiles="@(OpenTapPackages->'$(PublishDir)Packages\OpenTAP\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
-
-    <!-- Copy Dependencies -->
-    <Copy SourceFiles="@(OpenTapDependencies)" DestinationFiles="@(OpenTapDependencies->'$(PublishDir)Dependencies\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <!-- Run tap.dll packager -->
+    <Message Importance="high" Text="--- Creating TapPackage from $(PublishDir) ---" />
+    <Exec Command="dotnet &quot;$(TargetDir)tap.dll&quot; package create package.xml" WorkingDirectory="$(PublishDir)" />
   </Target>
 
 

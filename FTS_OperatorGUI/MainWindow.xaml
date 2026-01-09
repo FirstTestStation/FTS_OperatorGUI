@@ -11,7 +11,7 @@
         mc:Ignorable="d"
         Title="Operator GUI"
         Height="768" Width="1024"
-        Icon="pack://application:,,,/assets/icons/fts.ico"
+        Icon="pack://application:,,,/Icons/fts.ico"
         Background="{DynamicResource MaterialDesign.Brush.Background}"
         TextElement.Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
         TextElement.FontWeight="Bold"
@@ -66,11 +66,7 @@
                         <MenuItem Header="Recent Settings" x:Name="RecentSettings"  Padding="14,0" />
                     </MenuItem>
                     
-                    <MenuItem Header="_Plugins" Padding="0" Margin="10,0,15,0" Height="25" VerticalContentAlignment="Center">
-                        <MenuItem Header="Install Plugin..." Padding="14,0" Click="InstallPlugin_Click"/>
-                        <MenuItem Header="Remove Plugin..." Click="RemovePlugin_Click" Padding="14,0"/>
-                    </MenuItem>
-                    
+                         
                     <!-- View Menu -->
                     <MenuItem Header="_View" Padding="0" Margin="10,0,0,0" Height="25" VerticalContentAlignment="Center">
                         <MenuItem Header="Light" Click="SetLightTheme_Click" Padding="14,0" />
@@ -110,12 +106,12 @@
 
                 <!-- Row 0: Logo -->
                 <Border Grid.Row="0" Grid.Column="0" Width="200" Height="100"
-                     Background="CadetBlue" Margin="10" CornerRadius="8"
-                     BorderBrush="Gray" BorderThickness="1">
+      Background="CadetBlue" Margin="10" CornerRadius="8"
+      BorderBrush="Gray" BorderThickness="1">
                     <Image x:Name="LogoImage"
-                           Stretch="Uniform"
-                    VerticalAlignment="Center" HorizontalAlignment="Center"
-                     AutomationProperties.Name="Application Logo"/>
+            Stretch="Uniform"
+     VerticalAlignment="Center" HorizontalAlignment="Center"
+      AutomationProperties.Name="Application Logo"/>
                 </Border>
 
 
@@ -125,10 +121,10 @@
                     <TextBox IsReadOnly="True"
                              Text="{Binding TestPlanDisplayName, Mode=OneWay}"
                              materialDesign:HintAssist.Hint="TestPlan"
-                             ToolTip="{Binding TestPlanPath}"
+                             ToolTip="{Binding TestPlanPath,TargetNullValue='Path not set'}"
                              Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                              Background="Transparent"
-                             materialDesign:HintAssist.HelperText="Select TestPlan to run"
+                             materialDesign:HintAssist.HelperText="Selected TestPlan to run"
                              materialDesign:TextFieldAssist.HasClearButton="True"
                              materialDesign:TextFieldAssist.TrailingIcon="{x:Static materialDesign:PackIconKind.Usb}"
                              materialDesign:TextFieldAssist.DecorationVisibility="Visible"
@@ -147,10 +143,10 @@
                     <TextBox materialDesign:HintAssist.Hint="Settings"
                              IsReadOnly="True"
                              Text="{Binding TestSettingsDisplayName, Mode=OneWay}"
-                             ToolTip="{Binding TestSettingsPath}"
+                             ToolTip="{Binding TestSettingsPath, TargetNullValue='Path not set'}"
                              Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
                              Background="Transparent"
-                             materialDesign:HintAssist.HelperText="Select Hardware Settings to be used"
+                             materialDesign:HintAssist.HelperText="Selected Hardware Settings to be used"
                              materialDesign:TextFieldAssist.HasClearButton="True"
                              materialDesign:TextFieldAssist.TrailingIcon="{x:Static materialDesign:PackIconKind.Usb}"
                              materialDesign:TextFieldAssist.DecorationVisibility="Visible"
@@ -211,7 +207,7 @@
                             <ColumnDefinition Width="10"/>
                             <ColumnDefinition Width="Auto"/>
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="250"/>
+                            <ColumnDefinition Width="150"/>
                         </Grid.ColumnDefinitions>
 
                         <!-- Serial Number -->
@@ -262,15 +258,19 @@
                         <!-- Test Time -->
                         <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{Binding TestTime, StringFormat='Test Time: {0}'}"
-                                       Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                                       FontWeight="Bold"
-                                       HorizontalAlignment="Left"/>
-                            <TextBlock Text=" (mm:ss:fff)"
-                                       FontStyle="Italic"
-                                       Margin="5,0,0,0"
-                                       Width="80"
-                                       ToolTip="Format: minutes:seconds"
-                                       VerticalAlignment="Center"/>
+               Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+               FontWeight="Bold"
+               HorizontalAlignment="Left"
+               ToolTipService.InitialShowDelay="200">
+                                <TextBlock.ToolTip>
+                                    <ToolTip>
+                                        <StackPanel>
+                                            <TextBlock Text="Time Format" FontWeight="Bold"/>
+                                            <TextBlock Text="(mm:ss:fff)"/>
+                                        </StackPanel>
+                                    </ToolTip>
+                                </TextBlock.ToolTip>
+    </TextBlock>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -482,7 +482,7 @@
                         </ScrollViewer>
 
                         <!-- 🧹 Clear Button -->
-                        <Button Content="Clear"
+                        <Button Content="Clear Log"
                                 DockPanel.Dock="Right"
                                 Margin="10,0,0,10"
                                 Padding="10,4"

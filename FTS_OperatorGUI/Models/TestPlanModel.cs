@@ -1,4 +1,6 @@
-﻿using OpenTap;
+﻿using ControlzEx.Standard;
+using FTS_OperatorGUI.Services;
+using OpenTap;
 using OpenTap.Diagnostic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -7,9 +9,10 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
-using static FTS_OperatorGUI.StepResultListener;
 
-namespace FTS_OperatorGUI
+
+
+namespace FTS_OperatorGUI.Models
 {
     public class TestPlanModel : INotifyPropertyChanged
     {
@@ -58,18 +61,23 @@ namespace FTS_OperatorGUI
             set { _statusText = value; RaisePropertyChanged(nameof(StatusText)); }
         }
 
-        private string _testPlanPath = "";
-        public string TestPlanPath
+        private string? _testPlanPath;
+
+        public string? TestPlanPath
         {
             get => _testPlanPath;
             set
             {
+                if (_testPlanPath == value)
+                    return;
+
                 _testPlanPath = value;
                 RaisePropertyChanged(nameof(TestPlanPath));
                 RaisePropertyChanged(nameof(TestPlanDisplayName));
                 RaisePropertyChanged(nameof(IsPlanLoaded));
             }
         }
+
 
 
         public string DutSummary =>
@@ -91,8 +99,9 @@ namespace FTS_OperatorGUI
 
 
 
-        private string _testSettingsPath = "";
-        public string TestSettingsPath
+       private string? _testSettingsPath;
+
+        public string? TestSettingsPath
         {
             get => _testSettingsPath;
             set
@@ -334,20 +343,34 @@ namespace FTS_OperatorGUI
                     if (Application.Current.MainWindow is MainWindow mw &&
                         mw.DataContext is TestPlanModel model)
                     {
-                        ResetStepStatuses(model.FlatSteps);
-                        model.AllMessages.Clear();
-                        model.FilteredMessages.Clear();
-                        foreach (var filter in model.StatusFilters)
-                            filter.Count = 0;
+                        if (!string.IsNullOrWhiteSpace(model.SerialNumber) && model.SerialNumber != LastSerialNumber)
+                        {
+                            // Clear old log messages
+                            model.AllMessages.Clear();
+                            model.FilteredMessages.Clear();
 
+                            // Reset filter counts
+                            foreach (var filter in model.StatusFilters)
+                                filter.Count = 0;
+
+                            // Remember the SerialNumber for next test
+                            LastSerialNumber = model.SerialNumber;
+                        }
+
+                        // Always reset step statuses for fresh run
+                        ResetStepStatuses(model.FlatSteps);
+
+                        // Always clear the StatusBox display
                         mw.StatusBox.Clear();
                         mw.StatusBox.ScrollToHome();
                     }
 
-                    PlanVerdict = Verdict.Inconclusive;
+                        // Reset overall test state
+                        PlanVerdict = Verdict.Inconclusive;
                     TestPlanRunning = true;
                     _testStartTime = DateTime.Now;
                 });
+
 
                 // ------------------------------
                 // 5️⃣ Build ResultListener list
@@ -369,6 +392,7 @@ namespace FTS_OperatorGUI
                 var metaData = new List<ResultParameter>
         {
             new ResultParameter("", "SerialNumber", SerialNumber, "SerialNumber")
+
         };
 
                 source = new CancellationTokenSource();
@@ -412,14 +436,15 @@ namespace FTS_OperatorGUI
                         onComplete?.Invoke();
 
                         var duration = DateTime.Now - _testStartTime;
+                        string summaryMessage = $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {PlanVerdict}";
 
-                        MessageBus?.Invoke(
-                            DateTime.Now,
-                            ConvertVerdictToLogLevel(PlanVerdict),
-                            "Total",
-                            $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {PlanVerdict}"
-                        );
+                        if (Application.Current.MainWindow is MainWindow mw && mw.GuiLogListener != null)
+                        {
+                            // Use "Summary" as the log level
+                            mw.GuiLogListener.ReportLog(summaryMessage, "Summary");
+                        }
 
+                        // Notify subscribers
                         OnTestCompleted(PlanVerdict);
                     });
 
@@ -438,11 +463,8 @@ namespace FTS_OperatorGUI
         }
 
 
-
-
-
         // Recursive reset for all StepInfo objects
-        public void ResetStepStatuses(IEnumerable<StepInfo> steps)
+        public static void ResetStepStatuses(IEnumerable<StepInfo> steps)
         {
             foreach (var step in steps)
             {
@@ -459,20 +481,6 @@ namespace FTS_OperatorGUI
 
 
 
-        private static LogLevel ConvertVerdictToLogLevel(OpenTap.Verdict verdict)
-        {
-            return verdict switch
-            {
-                OpenTap.Verdict.Pass => LogLevel.Pass,
-                OpenTap.Verdict.Fail => LogLevel.Fail,
-                OpenTap.Verdict.Aborted => LogLevel.Abort,
-                OpenTap.Verdict.Error => LogLevel.Error,
-                _ => LogLevel.Info
-            };
-        }
-
-
-
         public void ResetStatusFilterCounters()
         {
             foreach (var filter in StatusFilters)
@@ -486,39 +494,33 @@ namespace FTS_OperatorGUI
 
         public void OnTestCompleted(Verdict result)
         {
-            if (!(Application.Current.MainWindow is MainWindow mw) ||
-                !(mw.DataContext is TestPlanModel model))
+
+
+            if (Application.Current.MainWindow is not MainWindow mw ||
+                mw.DataContext is not TestPlanModel model)
                 return;
+
 
             // Get final CSV and log paths
             var (csvPath, logPath) = ResultListenerHelper.GetFinalResultPaths(model.SerialNumber ?? string.Empty);
 
-
             Application.Current.Dispatcher.Invoke(() =>
             {
-                // Structured logging with SUMMARY
-                if (!string.IsNullOrEmpty(csvPath))
+                if (Application.Current.MainWindow is MainWindow mw && mw.GuiLogListener != null)
                 {
-                    MessageBus?.Invoke(
-                        DateTime.Now,
-                        LogLevel.Summary,
-                        "Save",
-                        $"CSV: {csvPath}"
-                    );
-                }
+                    // Log CSV path
+                    if (!string.IsNullOrEmpty(csvPath))
+                    {
+                        mw.GuiLogListener.ReportLog($"CSV: {csvPath}", "Summary");
+                    }
 
-                if (!string.IsNullOrEmpty(logPath))
-                {
-                    MessageBus?.Invoke(
-                        DateTime.Now,
-                        LogLevel.Summary,
-                        "Save",
-                        $"Log: {logPath}"
-                    );
+                    // Log log file path
+                    if (!string.IsNullOrEmpty(logPath))
+                    {
+                        mw.GuiLogListener.ReportLog($"Log: {logPath}", "Summary");
+                    }
                 }
-
             });
-
 
 
 #if DEBUG

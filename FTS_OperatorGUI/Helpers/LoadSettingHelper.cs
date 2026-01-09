@@ -3,18 +3,44 @@ using System.Collections.Specialized;
 using System.IO;
 using System.Xml.Linq;
 using System.Diagnostics;
+using FTS_OperatorGUI.Models;
 
-namespace FTS_OperatorGUI
+namespace FTS_OperatorGUI.Helpers
 {
     public class LoadSettingHelper
     {
+        public static bool TryLoadTapSettings(string planPath, TestPlanModel model)
+        {
+            string? settingPath = ExtractSettingsFileFromTapPlan(planPath);
+
+            // No TapSettings referenced → not an error
+            if (string.IsNullOrEmpty(settingPath))
+                return false;
+
+            string planDir = Path.GetDirectoryName(planPath)
+                ?? throw new InvalidOperationException("Cannot determine plan directory.");
+
+            string fullSettingPath = File.Exists(settingPath)
+                ? settingPath
+                : Path.Combine(planDir, Path.GetFileName(settingPath));
+
+            if (!File.Exists(fullSettingPath))
+                throw new FileNotFoundException(
+                    "Settings File (.TapSettings) is missing.",
+                    fullSettingPath);
+
+            model.LoadTapSettings(fullSettingPath);
+            return true;
+        }
+
+
         /// <summary>
         /// Extracts and validates the Settings file path from a TestPlan XML.
         /// Checks <SettingsFile>, then <AltPath>, and finally the recent settings list.
         /// </summary>
         /// <param name="testPlanFilePath">Full path to the .TapPlan file.</param>
         /// <returns>The resolved and existing full path to the Settings file, or null if not found.</returns>
-        public string? ExtractSettingsFileFromTapPlan(string testPlanFilePath)
+        public static string? ExtractSettingsFileFromTapPlan(string testPlanFilePath)
         {
             const string SettingsTag = "SettingsFile";
             const string AltPathTag = "AltPath";

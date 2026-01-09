@@ -3,8 +3,9 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
+using FTS_OperatorGUI.Services;
 
-namespace FTS_OperatorGUI
+namespace FTS_OperatorGUI.Services
 {
     public class GuiResultListener : Resource, IGuiMessageReporter
     {
@@ -43,19 +44,15 @@ namespace FTS_OperatorGUI
             }
 
             string formattedLine =
-                $"{timestamp:HH:mm:ss.fff} ; {source,-20} ; {verdictLevel,-10} ; {messageWithoutVerdict}";
+                $"{timestamp:HH:mm:ss.fff} ; {source,-10} ; {verdictLevel,-10} ; {messageWithoutVerdict}";
 
 #if DEBUG
-            Debug.WriteLine($"Formatted line: {formattedLine}");
+            Debug.WriteLine($"GuiResultListener Report Formatted line: {formattedLine}");
 #endif
 
             Application.Current.Dispatcher.Invoke(() =>
             {
                 OnLogReported?.Invoke(formattedLine, verdictLevel);
-
-#if DEBUG
-                Debug.WriteLine($"GuiResultListener.Report was called with: {formattedLine}");
-#endif
 
                 var filter = _statusFilters.FirstOrDefault(f =>
                     string.Equals(f.Label, verdictLevel, StringComparison.OrdinalIgnoreCase));
@@ -88,10 +85,10 @@ namespace FTS_OperatorGUI
             }
 
             string formattedLine =
-                $"{timestamp:HH:mm:ss.fff} ; {source,-20} ; {verdictLevel,-10} ; {messageWithoutVerdict}";
+                $"{timestamp:HH:mm:ss.fff} ; {source,-10} ; {verdictLevel,-10} ; {messageWithoutVerdict}";
 
 #if DEBUG
-            Debug.WriteLine($"Formatted line: {formattedLine}");
+            Debug.WriteLine($"GuiResultListener Formatted line: {formattedLine}");
 #endif
 
             Application.Current.Dispatcher.Invoke(() =>

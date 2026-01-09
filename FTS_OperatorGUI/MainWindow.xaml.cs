@@ -1,4 +1,5 @@
-﻿using ICSharpCode.AvalonEdit.Document;
+﻿using FTS_OperatorGUI.Services;  // for OpenTapLocator
+using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using MaterialDesignThemes.Wpf;
 using Microsoft.Win32;
@@ -10,6 +11,8 @@ using System.Configuration;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -17,7 +20,9 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Xml.Linq;
+using FTS_OperatorGUI.Models;
+using FTS_OperatorGUI.Helpers;
+
 
 namespace FTS_OperatorGUI
 {
@@ -39,25 +44,30 @@ namespace FTS_OperatorGUI
         private readonly LineColorizer StatusColorizer;
         private readonly ConsoleResultListener _consoleReporter = new();
         public string? CurrentSerialNumber => testPlanModel?.SerialNumber;
+        public GuiLogListener? GuiLogListener => _guiLogListener;
 
 
 
-            public MainWindow()
+
+        public MainWindow()
+        {
+            Instance = this;
+
+            testPlanModel = new TestPlanModel
             {
-                Instance = this;
+                PlanVerdict = OpenTap.Verdict.Inconclusive
+            };
 
-                testPlanModel = new TestPlanModel
-                {
-                    PlanVerdict = OpenTap.Verdict.Inconclusive
-                };
+            this.DataContext = testPlanModel;
 
-                this.DataContext = testPlanModel;
+            InitializeComponent();
 
-                InitializeComponent();
+            // Attach early log listener
+            OpenTap.Log.AddListener(new EarlyLogListener());
 
-                SetupLogging();
+            SetupLogging(); //moved on app startup
 
-                var settings = EngineSettings.Current;
+            var settings = EngineSettings.Current;
 #if DEBUG
             Debug.WriteLine($"SessionLogPath MainWindow = {settings.SessionLogPath}");
 #endif
@@ -67,106 +77,117 @@ namespace FTS_OperatorGUI
             // Example: Use assembly version from project properties
             var version = System.Reflection.Assembly.GetExecutingAssembly()
                                  .GetName().Version?.ToString();
-                this.Title = $"Operator GUI v{version}";
+            this.Title = $"Operator GUI v{version}";
 
-                LoadRecentTestPlans();
-                LoadRecentTestSettings();
+            LoadRecentTestPlans();
+            LoadRecentTestSettings();
 
-                StatusColorizer = new LineColorizer();
-                StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
+            StatusColorizer = new LineColorizer();
+            StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
 
-                // Create a filtered view of PlanSteps to show only visible items
-                var collectionView = CollectionViewSource.GetDefaultView(testPlanModel.PlanSteps);
-                collectionView.Filter = (item) =>
-                {
-                    if (item is StepInfo step)
-                        return step.IsVisible;
-                    return true;
-                };
+            // Create a filtered view of PlanSteps to show only visible items
+            var collectionView = CollectionViewSource.GetDefaultView(testPlanModel.PlanSteps);
+            collectionView.Filter = (item) =>
+            {
+                if (item is StepInfo step)
+                    return step.IsVisible;
+                return true;
+            };
 
-                OpenTap.UserInput.SetInterface(new FTS_OperatorGUI.WpfUserInput());
+            OpenTap.UserInput.SetInterface(new FTS_OperatorGUI.Services.WpfUserInput());
 #if DEBUG
             System.Diagnostics.Debug.WriteLine("UserInput.Interface = " + OpenTap.UserInput.GetInterface()?.GetType().Name);
 #endif
 
             InitializeMessageBusHandler();
 
+            // Listen for key presses
+            this.PreviewKeyDown += MainWindow_PreviewKeyDown;
 
+            // 🔑 Subscribe to FlatSteps changes so we can scroll when Passed changes
+            testPlanModel.FlatSteps.CollectionChanged += FlatSteps_CollectionChanged;
 
-                // Listen for key presses
-                this.PreviewKeyDown += MainWindow_PreviewKeyDown;
+        }
 
-                // 🔑 Subscribe to FlatSteps changes so we can scroll when Passed changes
-                testPlanModel.FlatSteps.CollectionChanged += FlatSteps_CollectionChanged;
-            }
+   
 
-            private void FlatSteps_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-            {
-                if (e.NewItems != null)
-                {
-                    foreach (StepInfo step in e.NewItems)
-                    {
-                        step.PropertyChanged += Step_PropertyChanged;
-                    }
-                }
-            }
-
-        public void SetLogo(string fileName)
+        private void FlatSteps_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
-            string filePath = Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "Assets",
-                "Images",
-                fileName
-            );
-
-            BitmapImage bitmap = new BitmapImage();
-
-            try
+            if (e.NewItems != null)
             {
-                bitmap.BeginInit();
-
-                if (File.Exists(filePath))
+                foreach (StepInfo step in e.NewItems)
                 {
-                    bitmap.UriSource = new Uri(filePath, UriKind.Absolute);
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    step.PropertyChanged += Step_PropertyChanged;
                 }
-                else
-                {
-                    bitmap.UriSource = new Uri("pack://application:,,,/Assets/Images/logo.png");
-                }
-
-                bitmap.EndInit();
-
-                LogoImage.Source = bitmap;
             }
-            catch (Exception ex)
+        }
+
+        private void Step_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(StepInfo.TestState) &&
+                sender is StepInfo step)
             {
-                MessageBox.Show(
-                    $"Failed to load logo: {ex.Message}",
-                    "Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error
-                );
+                MainPanel.UpdateLayout();
+                MainPanel.ScrollIntoView(step);
             }
         }
 
 
-        private void Step_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+
+        public static void SetLogo(string fileName)
+        {
+            if (Application.Current.MainWindow is not MainWindow mw || mw.GuiLogListener == null)
+                return;
+
+            var log = mw.GuiLogListener; // your GuiLogListener instance
+
+            string? realExePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+            if (string.IsNullOrEmpty(realExePath)) return;
+
+            string launchDir = Path.GetDirectoryName(realExePath)!;
+
+            List<string> searchPaths = new List<string>
+    {
+        Path.Combine(launchDir, "Logo", fileName),
+        Path.Combine(launchDir, "Packages", "Fts_operatorGUI", "Logo", fileName)
+    };
+
+            string? parentDir = Directory.GetParent(launchDir)?.FullName;
+            if (parentDir != null)
+                searchPaths.Add(Path.Combine(parentDir, "Packages", "Fts_operatorGUI", "Logo", fileName));
+
+            // Check paths
+            foreach (var path in searchPaths)
             {
-                if (e.PropertyName == nameof(StepInfo.TestState))
+                string status = File.Exists(path) ? "[FOUND]" : "[MISSING]";
+             //   log.ReportLog($"{status} {path}", "Debug");
+            }
+
+            string? logoToLoad = searchPaths.FirstOrDefault(File.Exists);
+
+            if (logoToLoad != null)
+            {
+                try
                 {
-                    var step = sender as StepInfo;
-                    if (step != null)
-                    {
-                        MainPanel.UpdateLayout();
-                        MainPanel.ScrollIntoView(step);
-                    }
+                    BitmapImage bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.UriSource = new Uri(logoToLoad, UriKind.Absolute);
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.EndInit();
+                    mw.LogoImage.Source = bitmap;
+
+                    log.ReportLog($"SUCCESS: Loaded {logoToLoad}", "Info");
+                }
+                catch (Exception ex)
+                {
+                    log.ReportLog($"RENDER ERROR: {ex.Message}", "Error");
                 }
             }
-        
-
-
+            else
+            {
+                log.ReportLog("FAILURE: Logo not found in real directories.", "Warning");
+            }
+        }
 
 
 
@@ -193,27 +214,26 @@ namespace FTS_OperatorGUI
 
             foreach (var item in dg.Items)
             {
-                var row = dg.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
-                if (row != null)
+                if (dg.ItemContainerGenerator.ContainerFromItem(item) is DataGridRow row)
                 {
                     var rowPeer = UIElementAutomationPeer.CreatePeerForElement(row);
                     var rowRect = rowPeer?.GetBoundingRectangle();
 
 #if DEBUG
-                    System.Diagnostics.Debug.WriteLine(
-                        $"Row {dg.ItemContainerGenerator.IndexFromContainer(row)} BoundingRectangle: {rowRect}, Visibility: {row.Visibility}");
+    System.Diagnostics.Debug.WriteLine(
+        $"Row {dg.ItemContainerGenerator.IndexFromContainer(row)} BoundingRectangle: {rowRect}, Visibility: {row.Visibility}");
 #endif
 
                     foreach (var column in dg.Columns)
                     {
-                        var cellContent = column.GetCellContent(row);
-                        if (cellContent != null)
+                        if (column.GetCellContent(row) is FrameworkElement cellContent)
                         {
                             var cellPeer = UIElementAutomationPeer.CreatePeerForElement(cellContent);
                             var cellRect = cellPeer?.GetBoundingRectangle();
+
 #if DEBUG
-                            System.Diagnostics.Debug.WriteLine(
-                                $"  Cell in column {column.Header} BoundingRectangle: {cellRect}, Focusable: {cellContent.Focusable}");
+            System.Diagnostics.Debug.WriteLine(
+                $"  Cell in column {column.Header} BoundingRectangle: {cellRect}, Focusable: {cellContent.Focusable}");
 #endif
                         }
                     }
@@ -272,6 +292,7 @@ namespace FTS_OperatorGUI
                 // Store the new entry in the history list
                 _allLogEntries.Add((level, formattedLine));
 
+
                 // Check filtering logic before displaying
                 if (ShouldDisplay(level.ToString()))
                 {
@@ -290,70 +311,76 @@ namespace FTS_OperatorGUI
 
         private void SetupLogging()
         {
-
-
             if (DataContext is not TestPlanModel model)
                 return;
 
+            // Stop EarlyLogListener (started in App.cs)
+            if (App.EarlyLogListener != null)
+            {
+                OpenTap.Log.RemoveListener(App.EarlyLogListener);
+                App.StopEarlyLogging();
+            }
+
+            // 1️⃣ Attach property changed handlers for status filters
             foreach (var f in model.StatusFilters)
                 f.PropertyChanged -= StatusFilter_PropertyChanged;
 
-            foreach (var filter in model.StatusFilters)
-                filter.PropertyChanged += StatusFilter_PropertyChanged;
+            foreach (var f in model.StatusFilters)
+                f.PropertyChanged += StatusFilter_PropertyChanged;
 
-            _guiListener = new GuiResultListener(testPlanModel.StatusFilters);
+            // 2️⃣ Create GUI result listener
+            _guiListener = new GuiResultListener(model.StatusFilters);
 
-
-#if DEBUG
-            Debug.WriteLine($"[MainWindow] _guiListener hash: {_guiListener.GetHashCode()}");
-#endif
-
+            // 3️⃣ Handle reported logs
             _guiListener.OnLogReported += (msg, levelString) =>
             {
                 LogLevel level = ConvertStringToLogLevel(levelString);
-                string clnMessage = msg.Replace(";", "");
-                string msgTimeOnly = StripDateFromLogLine(clnMessage);
-                _allLogEntries.Add((level, msgTimeOnly));
+                string cleanMessage = StripDateFromLogLine(msg.Replace(";", ""));
+
+                _allLogEntries.Add((level, cleanMessage));
+
 
                 if (ShouldDisplay(level.ToString()))
-                {
-#if DEBUG
-                    Debug.WriteLine($"Report called: level={level}, message={msgTimeOnly}");
-#endif
-
-                    AppendMessageToStatusBox(msgTimeOnly, GetBrushForLogLevel(level));
-                }
+                    AppendMessageToStatusBox(cleanMessage, GetBrushForLogLevel(level));
             };
 
-            _tapListener = new TapResultListener(_guiListener, testPlanModel.PlanSteps);
+            // 4️⃣ Attach TAP result listener
+            _tapListener = new TapResultListener(_guiListener, model.PlanSteps);
             OpenTap.Log.AddListener(_tapListener);
 
+            // 5️⃣ Create GUI log listener
             _guiLogListener = new GuiLogListener(
-                (msgWithFullDate, levelString) =>
+                (msg, level) =>
                 {
-
                     Application.Current.Dispatcher.Invoke(() =>
                     {
+                        LogLevel lvl = ConvertStringToLogLevel(level);
+                        string clean = StripDateFromLogLine(msg.Replace(";", ""));
 
-                        LogLevel level = ConvertStringToLogLevel(levelString);
-                        string cleanMessage = msgWithFullDate.Replace(";", "");
-                        string msgWithTimeOnly = StripDateFromLogLine(cleanMessage);
-                        _allLogEntries.Add((level, msgWithTimeOnly));
+                        _allLogEntries.Add((lvl, clean));
 
-                        if (ShouldDisplay(level.ToString()))
-                        {
-                            AppendMessageToStatusBox(msgWithTimeOnly, GetBrushForLogLevel(level));
-                        }
+                        if (ShouldDisplay(level))
+                            AppendMessageToStatusBox(clean, GetBrushForLogLevel(lvl));
                     });
                 },
                 model.StatusFilters
             );
 
             OpenTap.Log.AddListener(_guiLogListener);
+
+            // 6️⃣ Replay early logs
+            var earlyLogs = EarlyLogBuffer.Flush();
+
+            foreach (var (msg, level) in earlyLogs)
+                _guiLogListener.AddEarlyLog(msg, level);
+
+            _guiLogListener.ReplayEarlyLogs();
+
 #if DEBUG
             Debug.WriteLine("✅ SetupLogging complete");
 #endif
         }
+
 
 
 
@@ -373,10 +400,13 @@ namespace FTS_OperatorGUI
 
         private static string StripDateFromLogLine(string logLine)
         {
+            // Check if logLine has a date prefix in "yyyy-MM-dd HH:mm:ss.fff " format
             if (logLine.Length >= 23 && logLine[10] == ' ')
-                return logLine.Substring(11);
+                return logLine[11..]; // take substring from index 11 to end
+
             return logLine;
         }
+
 
         private bool ShouldDisplay(string level)
         {
@@ -422,9 +452,15 @@ namespace FTS_OperatorGUI
         {
             var paletteHelper = new PaletteHelper();
             var theme = paletteHelper.GetTheme();
+
             theme.SetBaseTheme(isDarkTheme ? BaseTheme.Dark : BaseTheme.Light);
             paletteHelper.SetTheme(theme);
+
+            // 🔐 Persist choice
+            Settings.Default.IsDarkTheme = isDarkTheme;
+            Settings.Default.Save();
         }
+
 
         private void OpenMenu_Click(object sender, RoutedEventArgs e)
         {
@@ -573,81 +609,62 @@ namespace FTS_OperatorGUI
 
         private void LoadTestPlanFile(string fullPath, TestPlanModel testPlanModel)
         {
-            // --- Clear previous serial number ---
+            // --- Reset model state ---
             testPlanModel.SerialNumber = string.Empty;
-
-            // --- Store test plan path ---
             testPlanModel.TestPlanPath = fullPath;
 
-            // Get the folder that contains fullPath
-            string? projectRoot = Path.GetDirectoryName(Path.GetFullPath(fullPath));
-            if (projectRoot == null)
-                throw new InvalidOperationException("Cannot determine root folder.");
+            // --- Determine project root ---
+            string projectRoot = Path.GetDirectoryName(Path.GetFullPath(fullPath))
+                ?? throw new InvalidOperationException("Cannot determine root folder.");
 
-            // 3. Anchor the Engine to the Project Root
             EngineSettings.LoadWorkingDirectory(projectRoot);
-
-            // 4. Set the OS current directory so relative batch files work
             Directory.SetCurrentDirectory(projectRoot);
 
 #if DEBUG
             Debug.WriteLine("Project Root set to: {0}", projectRoot);
 #endif
 
+            // --- Load TapSettings (optional, but validated) ---
+            var settingsHelper = new LoadSettingHelper();
+            bool tapSettingsLoaded;
 
-
-            // --- Extract .TapSettings path from the plan ---
-            var helper = new LoadSettingHelper();
-            string? settingPath = helper.ExtractSettingsFileFromTapPlan(fullPath);
-
-            if (!string.IsNullOrEmpty(settingPath))
+            try
             {
-                string planDir = Path.GetDirectoryName(fullPath) ?? string.Empty;
-                if (string.IsNullOrEmpty(planDir))
-                {
-                    ShowCustomPopup($"Unable to determine plan directory for path: {fullPath}");
-                    return;
-                }
+                tapSettingsLoaded = LoadSettingHelper.TryLoadTapSettings(fullPath, testPlanModel);
 
-                string fullSettingPath = System.IO.File.Exists(settingPath)
-                    ? settingPath
-                    : Path.Combine(planDir, Path.GetFileName(settingPath));
-
-                if (System.IO.File.Exists(fullSettingPath))
-                {
-                    testPlanModel.LoadTapSettings(fullSettingPath);
-                }
-                else
-                {
-                    ShowCustomPopup("Settings File (.TapSettings) is missing. Please load it first to prevent execution errors.");
-                    testPlanModel.TestPlanPath = string.Empty;
-                    return;
-                }
             }
-
-            // --- Check if DUT is loaded ---
-            if (testPlanModel.Dut == null)
+            catch (FileNotFoundException ex)
             {
-                ShowCustomPopup("Settings File (.TapSettings) is not loaded. Please load it first.");
+                ShowCustomPopup(ex.Message);
                 testPlanModel.TestPlanPath = string.Empty;
                 return;
             }
 
             try
             {
-                // --- Load the test plan (this can throw if plugins are missing) ---
+                // --- Load Test Plan ---
                 var plan = OpenTap.TestPlan.Load(fullPath);
                 testPlanModel.LoadedTestPlan = plan;
 
-                // --- Load hierarchical steps into the model ---
+                // --- Check DUT requirement ---
+                bool requiresDut = PlanRequiresDut(plan);
+
+                if (requiresDut && testPlanModel.Dut == null)
+                {
+                    ShowCustomPopup(
+                        "This test plan requires a DUT, but no DUT is loaded.\n" +
+                        "Please load a Settings file (.TapSettings)."
+                    );
+                }
+
+                // --- Load steps into model ---
                 testPlanModel.LoadStepInfo();
 
                 // --- Flatten steps for UI ---
                 BuildFlatSteps(testPlanModel.PlanSteps);
                 _tapListener?.RefreshStepLookup(testPlanModel.PlanSteps);
 
-           
-                // --- Update recent plans list ---
+                // --- Update recent plans ---
                 AddToRecentPlans(fullPath);
 
 #if DEBUG
@@ -656,23 +673,44 @@ namespace FTS_OperatorGUI
             }
             catch (OpenTap.TestPlan.PlanLoadException ex)
             {
-                // First, show the generic error message
-                string msg = "Load Error: The testplan could not be loaded because required plugin(s) are missing.\nPlease install missing plugin\n\n" +
-                             "Details:\n" + ex.Message;
+                string msg =
+                    "Load Error: The testplan could not be loaded because required plugin(s) are missing.\n" +
+                    "Please install missing plugin(s).\n\nDetails:\n" + ex.Message;
+
                 ShowCustomPopup(msg);
                 StatusBox.AppendText(msg + "\n");
+
                 testPlanModel.TestPlanPath = string.Empty;
                 testPlanModel.LoadedTestPlan = null;
             }
-
             catch (Exception ex)
             {
-                // --- Unexpected errors ---
                 string msg = $"Load Error: An unexpected error occurred while loading the test plan:\n{ex.Message}";
                 ShowCustomPopup(msg);
                 StatusBox.AppendText(msg + "\n");
             }
         }
+
+
+
+        private static bool PlanRequiresDut(TestPlan plan)
+        {
+            foreach (var step in plan.Steps)
+            {
+                var props = step.GetType()
+                                .GetProperties(BindingFlags.Instance | BindingFlags.Public);
+
+                foreach (var prop in props)
+                {
+                    // Check if property type is Dut or derived
+                    if (typeof(Dut).IsAssignableFrom(prop.PropertyType))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+
 
 
         private void LoadRecentTestPlans()
@@ -713,27 +751,30 @@ namespace FTS_OperatorGUI
 
         private void AddToRecentPlans(string planPath)
         {
-            if (RecentTestPlans.Contains(planPath))
-            {
-                RecentTestPlans.Remove(planPath);
-            }
+            // Remove if exists (Remove does nothing if not found)
+            RecentTestPlans.Remove(planPath);
 
+            // Insert at top
             RecentTestPlans.Insert(0, planPath);
 
+            // Keep only 5 items
             while (RecentTestPlans.Count > 5)
             {
                 RecentTestPlans.RemoveAt(RecentTestPlans.Count - 1);
             }
 
+            // Save to app settings
             var saved = string.Join(";", RecentTestPlans);
-            Configuration config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
+            var config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
             config.AppSettings.Settings.Remove("RecentTestPlans");
             config.AppSettings.Settings.Add("RecentTestPlans", saved);
             config.Save(ConfigurationSaveMode.Modified);
             ConfigurationManager.RefreshSection("appSettings");
 
+            // Reload to update UI
             LoadRecentTestPlans();
         }
+
 
 
 
@@ -784,133 +825,8 @@ namespace FTS_OperatorGUI
 
         }
 
-      
-        private void InstallPlugin_Click(object sender, RoutedEventArgs e)
-        {
-            string cachePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OpenTAP","PackageCache");
 
-            var dlg = new Microsoft.Win32.OpenFileDialog
-            {
-                Filter = "TAPPackage (*.TapPackage)|*.TapPackage",
-                Multiselect = true,
-                InitialDirectory = cachePath
-            };
-
-            if (dlg.ShowDialog() == true)
-            {
-                foreach (var file in dlg.FileNames)
-                {
-                    RunTapCommand($"package install \"{file}\"");
-                }
-            }
-        }
-
-
-        private void RemovePlugin_Click(object sender, RoutedEventArgs e)
-        {
-            var dlg = new Microsoft.Win32.OpenFileDialog
-            {
-                Filter = "TAPPackage (*.TapPackage)|*.TapPackage",
-                Multiselect = true
-            };
-
-            if (dlg.ShowDialog() != true) return;
-
-            foreach (var file in dlg.FileNames)
-            {
-                string packageId = Path.GetFileNameWithoutExtension(file);
-                RunTapCommand($"package uninstall {packageId}", sendZeroOnPrompt: true);
-            }
-        }
-
-
-
-        private async void RunTapCommand(string arguments, bool sendZeroOnPrompt = false)
-        {
-            string tapPath = @"tap.exe";
-
-            if (!File.Exists(tapPath))
-            {
-                ShowCustomPopup($"tap.exe not found at:\n{tapPath}\nPlease install OpenTAP or update the path.");
-                return;
-            }
-
-            StatusBox.AppendText($"Starting: tap {arguments} ...\n");
-            StatusBox.ScrollToEnd();
-
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = tapPath,
-                    Arguments = arguments,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    RedirectStandardInput = true,  // needed to send "0"
-                    CreateNoWindow = true
-                };
-
-                using var process = new Process { StartInfo = psi };
-
-                process.OutputDataReceived += (s, e) =>
-                {
-                    if (!string.IsNullOrEmpty(e.Data))
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            StatusBox.AppendText(e.Data + Environment.NewLine);
-                            StatusBox.ScrollToEnd();
-                        });
-                    }
-                };
-
-                process.ErrorDataReceived += (s, e) =>
-                {
-                    if (!string.IsNullOrEmpty(e.Data))
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            StatusBox.AppendText("ERROR: " + e.Data + Environment.NewLine);
-                            StatusBox.ScrollToEnd();
-                        });
-                    }
-                };
-
-                process.Start();
-
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                // If we want to send "0" immediately to stdin
-                if (sendZeroOnPrompt)
-                {
-                    await Task.Delay(100); // give TAP time to start reading input
-                    process.StandardInput.WriteLine("0");
-                    process.StandardInput.Flush();
-                }
-
-                await Task.Run(() => process.WaitForExit());
-
-                Dispatcher.Invoke(() =>
-                {
-                    StatusBox.AppendText($"Finished: tap {arguments}\n\n>>> Please restart Operator GUI");
-                    StatusBox.ScrollToEnd();
-                });
-            }
-            catch (Exception ex)
-            {
-                ShowCustomPopup($"Failed to execute tap command:\n{ex.Message}");
-            }
-        }
-
-
-
-
-
-
-
+       
         /// <summary>
         /// Centralized method to load a TapSettings file and update the application state.
         /// </summary>
@@ -1112,7 +1028,11 @@ namespace FTS_OperatorGUI
 
         private void MenuItem_Click(object sender, RoutedEventArgs e)
         {
-            var menuItem = sender as MenuItem;
+            // Checks the type but throws away the result
+            if (sender is not MenuItem) return;
+
+            // Or using the discard symbol:
+            if (sender is not MenuItem _) return;
         }
     }
 
@@ -1183,9 +1103,9 @@ namespace FTS_OperatorGUI
                 element.TextRunProperties.SetForegroundBrush(color);
             });
         }
-    
 
-  
+
+
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {

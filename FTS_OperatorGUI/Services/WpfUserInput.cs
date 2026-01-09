@@ -5,8 +5,10 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
+using FTS_OperatorGUI.Models;
 
-namespace FTS_OperatorGUI
+
+namespace FTS_OperatorGUI.Services
 {
     public class WpfUserInput : IUserInputInterface
     {

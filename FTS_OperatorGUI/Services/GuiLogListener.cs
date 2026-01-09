@@ -1,11 +1,12 @@
 ﻿using OpenTap;
 using OpenTap.Diagnostic;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Media;
 
 namespace FTS_OperatorGUI
 {
@@ -13,100 +14,118 @@ namespace FTS_OperatorGUI
     {
         private static int _instanceCounter = 0;
         private readonly int _instanceId;
-        private readonly Action<string, string> _logCallback;
         private readonly ObservableCollection<StatusFilter> _statusFilters;
 
-        // ✅ Static regex to capture [KEY] entries like DUTSerialNumber
-        private static readonly Regex DutSerialRegex = new(@"\[KEY\]\s*(\w+)\s*:\s*(\S+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        // Keep early messages until GUI is ready
+        private readonly List<(string Message, string Level)> _earlyMessages = new();
 
-        public GuiLogListener(Action<string, string> logCallback, ObservableCollection<StatusFilter> statusFilters)
+        // Event callback for GUI
+        public event Action<string, string>? OnLogReported;
+
+        public GuiLogListener(Action<string, string>? logCallback, ObservableCollection<StatusFilter> statusFilters)
         {
             _instanceId = ++_instanceCounter;
-            _logCallback = logCallback ?? throw new ArgumentNullException(nameof(logCallback));
             _statusFilters = statusFilters ?? throw new ArgumentNullException(nameof(statusFilters));
+
+            if (logCallback != null)
+                OnLogReported += logCallback;
+
             Name = "GUI_Log_Listener";
+
 #if DEBUG
             Debug.WriteLine($"[GuiLogListener] Created instance #{_instanceId}");
 #endif
         }
 
+        /// <summary>
+        /// Called by OpenTap for log events
+        /// </summary>
         public void EventsLogged(IEnumerable<Event> events)
         {
             if (events == null) return;
 
             foreach (var ev in events)
             {
-                // Extract fields safely via reflection
+                // Extract raw message
+                string message = ev.GetType().GetField("Message")?.GetValue(ev) as string ?? "<null>";
                 int eventType = ev.GetType().GetField("EventType")?.GetValue(ev) as int? ?? 0;
                 string level = MapEventTypeToLevel(eventType);
 
-                string source = ev.GetType().GetField("Source")?.GetValue(ev) as string ?? "Unknown";
-
-                long timestampTicks = ev.GetType().GetField("Timestamp")?.GetValue(ev) as long? ?? 0;
-                DateTime timestamp;
-                try
-                {
-                    timestamp = DateTime.FromBinary(timestampTicks);
-                }
-                catch
-                {
-                    timestamp = DateTime.Now;
-                }
-
-                string message = ev.GetType().GetField("Message")?.GetValue(ev) as string ?? "";
-
 #if DEBUG
-                Debug.WriteLine($"[GuiLogListener #{_instanceId}] Source={source}, Message={message}");
+                Debug.WriteLine($"🖥 GuiLogListener → Raw [{level}]: {message}");
 #endif
 
-                // Capture DUT SerialNumber if not set
-                if (TestPlanModel.Instance != null && string.IsNullOrEmpty(TestPlanModel.Instance.SerialNumber))
+                // If GUI not ready yet, store early messages
+                if (OnLogReported == null)
                 {
-                    var match = DutSerialRegex.Match(message);
-                    if (match.Success)
-                    {
-                        string key = match.Groups[1].Value.Trim();
-                        string value = match.Groups[2].Value.Trim();
-
-                        if (key.Equals("DUTSerialNumber", StringComparison.OrdinalIgnoreCase))
-                            TestPlanModel.Instance.SerialNumber = value;
-                    }
-                }
-                // Prepare log line
-                string line = $"{DateTime.Now:HH:mm:ss.fff} ; {source,-20} ; {level,-10} ; {message}";
-
-                // Only update UI if Dispatcher exists
-                var dispatcher = Application.Current?.Dispatcher;
-                if (dispatcher != null)
-                {
-                    dispatcher.Invoke(() =>
-                    {
-                        // Call the log callback safely
-                        _logCallback?.Invoke(line, level);
-
-                        // Safely update filters
-                        if (_statusFilters != null)
-                        {
-                            var filter = _statusFilters.FirstOrDefault(f =>
-                                f != null &&
-                                string.Equals(f.Label, level, StringComparison.OrdinalIgnoreCase));
-
-                            if (filter != null)
-                                filter.Count++;
-                        }
-                    });
+                    _earlyMessages.Add((message, level));
                 }
                 else
                 {
-                    // Fallback: Dispatcher is not ready, maybe log to console
-#if DEBUG
-                    Debug.WriteLine($"⚠️ Dispatcher unavailable. Log: {line}");
-#endif
+                    // Report runtime log with timestamp
+                    ReportLog(message, level, isEarly: false);
                 }
-
             }
         }
 
+        /// <summary>
+        /// Central method to send log to GUI
+        /// </summary>
+        public void ReportLog(string message, string level, bool isEarly = false)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null) return;
+
+            dispatcher.Invoke(() =>
+            {
+                // Only prepend timestamp for runtime logs (not early/replayed)
+                string finalMessage = isEarly
+                    ? message
+                    : $"{DateTime.Now:HH:mm:ss.fff}  {level,-10}  {message}";
+
+#if DEBUG
+                Debug.WriteLine($"🖥 GuiLogListener Final → {finalMessage}");
+#endif
+
+                OnLogReported?.Invoke(finalMessage, level);
+
+                var filter = _statusFilters?
+    .FirstOrDefault(f => string.Equals(f.Label, level, StringComparison.OrdinalIgnoreCase));
+
+                if (filter != null)
+                    filter.Count++;
+
+            });
+        }
+
+        /// <summary>
+        /// Add early log manually (used by EarlyLogBuffer replay)
+        /// </summary>
+        public void AddEarlyLog(string message, string level)
+        {
+            _earlyMessages.Add((message, level));
+        }
+
+        /// <summary>
+        /// Replay early logs after GUI is ready
+        /// </summary>
+        public void ReplayEarlyLogs()
+        {
+            foreach (var (msg, level) in _earlyMessages)
+            {
+#if DEBUG
+                Debug.WriteLine($"🔁 Replaying early log: [{level}] {msg}");
+#endif
+                // Do NOT prepend timestamp; preserve original
+                ReportLog(msg, level, isEarly: false);
+            }
+
+            _earlyMessages.Clear();
+        }
+
+        /// <summary>
+        /// Map OpenTap EventType to string level
+        /// </summary>
         private static string MapEventTypeToLevel(int eventType) => eventType switch
         {
             30 => "Info",
@@ -116,6 +135,6 @@ namespace FTS_OperatorGUI
             _ => "Info"
         };
 
-        public void Flush() { /* no-op */ }
+        public void Flush() { }
     }
 }

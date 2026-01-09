@@ -1,4 +1,5 @@
-namespace FTS_OperatorGUI
+namespace FTS_OperatorGUI.Services
+
 {
     public enum LogLevel
     {

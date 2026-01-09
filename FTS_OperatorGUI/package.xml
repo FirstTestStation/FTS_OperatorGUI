@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package Name="FTS_OperatorGUI"
+         Version="1.0.0"
+         xmlns="http://opentap.io/schemas/package">
+
+  <Description>OpenTAP Operator GUI</Description>
+  <Owner>Dlock8</Owner>
+
+  <Dependencies>
+    <Package Name="OpenTAP" Version="9.31.1" />
+  </Dependencies>
+
+
+
+  <Files>
+    <File Path="FTS_OperatorGUI.exe" />
+    <File Path="FTS_OperatorGUI.dll" />
+    <File Path="Packages/Fts_operatorGUI/Logo/logo.png" />
+    <File Path="Packages/Fts_operatorGUI/Logo/changelogo.txt" />
+    <File Path="Packages/Fts_OperatorGUI/ICSharpCode.AvalonEdit.dll" />
+    <File Path="Packages/Fts_OperatorGUI/MaterialDesignThemes.Wpf.dll" />
+    <File Path="Packages/Fts_OperatorGUI/MaterialDesignColors.dll" />
+    <File Path="Packages/Fts_OperatorGUI/Microsoft.Xaml.Behaviors.dll" />
+  </Files>
+
+</Package>
