@@ -4,7 +4,7 @@
          xmlns="http://opentap.io/schemas/package">
 
   <Description>OpenTAP Operator GUI</Description>
-  <Owner>Dlock8</Owner>
+  <Owner>Open Source</Owner>
 
   <Dependencies>
     <Package Name="OpenTAP" Version="9.31.1" />

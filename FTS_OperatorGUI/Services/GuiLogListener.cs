@@ -1,10 +1,12 @@
-﻿using OpenTap;
+﻿using FTS_OperatorGUI.Models;
+using OpenTap;
 using OpenTap.Diagnostic;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Media;
 
@@ -54,6 +56,22 @@ namespace FTS_OperatorGUI
 #if DEBUG
                 Debug.WriteLine($"🖥 GuiLogListener → Raw [{level}]: {message}");
 #endif
+                // Capture DUT SerialNumber from plugin by checkin for the keyword: [KEY] 
+                if (string.IsNullOrEmpty(TestPlanModel.Instance?.SerialNumber))
+                {
+                    Match m = Regex.Match(message, @"\[KEY\]\s*(\w+)\s*:\s*(\S+)", RegexOptions.IgnoreCase);
+                    if (m.Success)
+                    {
+                        string key = m.Groups[1].Value.Trim();
+                        string value = m.Groups[2].Value.Trim();
+
+                        if (key.Equals("DUTSerialNumber", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (TestPlanModel.Instance != null)
+                                TestPlanModel.Instance.SerialNumber = value;
+                        }
+                    }
+                }
 
                 // If GUI not ready yet, store early messages
                 if (OnLogReported == null)

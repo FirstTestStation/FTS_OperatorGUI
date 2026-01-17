@@ -5,7 +5,7 @@
 The **FTS Operator GUI** is a robust Windows application built using **Windows Presentation Foundation (WPF)**. It serves as a dedicated, user-friendly interface for efficiently executing and monitoring **OpenTAP Test Plans** in a production or manufacturing environment.
 
 
-# Overview
+## Overview
 
 FTS Operator Graphical User Interface (GUI) is an open‑source application designed to run OpenTAP TestPlans in a production environment. This Windows WPF application is intentionally simple, requiring minimal operator training.
 
@@ -16,6 +16,9 @@ Originally, the plan was to use the Keysight Test Automation Editor with the Com
 Based on more than 30 years of experience in production test engineering—and with the help of modern AI tools—the decision was made to create a dedicated operator‑focused GUI. The result is a streamlined, production‑ready application.
 
 Designed primarily for the FTS project, most testing and validation has been performed using the custom InterconnectIO plugin developed for this environment. This application is open source and intended to help small businesses access better tools for production testing.
+
+
+The Operator GUI is stand alone and could run for an USB key.
 
 
 ## ✨ Key Features
@@ -48,4 +51,85 @@ Designed primarily for the FTS project, most testing and validation has been per
 
 
 
+FTS_OperatorGUI/
+├── Assets/             # Icons, images, logo.png
+├── Views/              # XAML views
+├── ViewModels/         # MVVM view models
+├── Logging/            # Log collectors & OpenTAP integrations
+├── Services/           # File readers, plugin checkers
+└── FTS_OperatorGUI.csproj
 
+
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+To build and run the FTS Operator GUI, you will need:
+
+* Windows OS (for WPF compatibility)
+* .NET Framework / .NET Core SDK (Specify version if known, e.g., `.NET 6.0 SDK or later`)
+* OpenTAP Framework Installation (Minimum required version: X.X)
+
+### Installation / Usage
+
+1.  Clone the repository:
+    ```bash
+    git clone [Your Repository URL]
+    ```
+2.  Open the solution file (`FTSOperatorGUI.sln`) in Visual Studio.
+3.  Build the solution (F7).
+4.  Run the application, ensuring your OpenTAP environment is properly configured.
+
+---
+
+## 🤝 How to Contribute
+
+We welcome and encourage contributions from the community to make the FTS Operator GUI even better!
+
+If you have suggestions, bug reports, or want to contribute code, please follow these steps:
+
+1.  **Fork** the repository.
+2.  Create a new feature branch (`git checkout -b feature/AmazingFeature`).
+3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+4.  Push to the branch (`git push origin feature/AmazingFeature`).
+5.  Open a **Pull Request** explaining your changes.
+
+We appreciate all your efforts and collaboration!
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**.
+
+See the `LICENSE` file for more details.
+
+
+### Requirements
+
+Windows 10 or 11
+.NET 9.0
+OpenTAP installed
+Required OpenTAP plugins for your test sequences
+Access to OpenTAP session logs (Latest.txt)
+
+### 🚀 Installation
+
+Clone the repository:
+
+git clone https://github.com/<YourRepo>/FTS_OperatorGUI
+
+Open with Visual Studio Code or Visual Studio.
+
+Restore NuGet packages.
+
+Build and run.
+
+### How to Add a Custom Logo
+
+Place your logo file in:
+
+FTS_OperatorGUI/Picture/logo.png
+
+Recommended size: 200 × 100 pixels max.

@@ -46,9 +46,6 @@ namespace FTS_OperatorGUI
         public string? CurrentSerialNumber => testPlanModel?.SerialNumber;
         public GuiLogListener? GuiLogListener => _guiLogListener;
 
-
-
-
         public MainWindow()
         {
             Instance = this;

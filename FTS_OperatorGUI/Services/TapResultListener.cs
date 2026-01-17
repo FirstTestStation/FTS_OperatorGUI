@@ -107,7 +107,7 @@ namespace FTS_OperatorGUI.Services
             if (stepRunId == Guid.Empty)
                 return; // plan-level or global result
 #if DEBUG
-            Debug.WriteLine( $"OnResult from step '{result.Name}', RunId={stepRunId}" );
+            Debug.WriteLine( $"[TAP Listener] OnResult from step '{result.Name}', RunId={stepRunId}" );
 #endif
 
 

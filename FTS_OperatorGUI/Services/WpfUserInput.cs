@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
 using FTS_OperatorGUI.Models;
-
+using System.IO;
 
 namespace FTS_OperatorGUI.Services
 {
@@ -16,37 +16,38 @@ namespace FTS_OperatorGUI.Services
 
         public void RequestUserInput(object settings, TimeSpan timeout, bool repeat)
         {
-#if DEBUG
-            Debug.WriteLine("[WpfUserInput] ENTER");
-#endif
             var tapThread = TapThread.Current;
-            if (tapThread == null)
-            {
-#if DEBUG
-                Debug.WriteLine("[WpfUserInput] TapThread.Current is null");
-#endif
-                return;
-            }
+            if (tapThread == null) return;
 
             Application.Current.Dispatcher.Invoke(() =>
             {
                 if (Application.Current.MainWindow is not Window mainWindow)
                     return;
 
-                // -----------------------------------------
-                // 🔹 SerialNumber Handling
-                // -----------------------------------------
-                if (settings.GetType().GetProperty("SerialNumber") is PropertyInfo snProp)
+                var model = mainWindow.DataContext as TestPlanModel;
+                var settingsType = settings.GetType();
+
+                // -----------------------------------------------------------------
+                // 1. SERIAL NUMBER LOGIC (Highest Priority)
+                // -----------------------------------------------------------------
+                PropertyInfo? snProp = settingsType.GetProperty("SerialNumber");
+                if (snProp != null)
                 {
-                    string? currentValue = snProp.GetValue(settings)?.ToString()?.Trim();
-                    if (!string.IsNullOrWhiteSpace(currentValue))
-                        return; // already set
+                    string? settingsSerial = snProp.GetValue(settings)?.ToString()?.Trim();
+                    string? guiSerial = model?.SerialNumber?.Trim();
 
+                    // IF SERIAL IS ALREADY SET: Sync and exit silently (No dialogs)
+                    if (!string.IsNullOrWhiteSpace(settingsSerial) || !string.IsNullOrWhiteSpace(guiSerial))
+                    {
+                        string final = !string.IsNullOrWhiteSpace(guiSerial) ? guiSerial : settingsSerial!;
+                        snProp.SetValue(settings, final);
+                        if (model != null) model.SerialNumber = final;
+                        return; // 🛑 EXIT: Do not show ANY dialog
+                    }
+
+                    // IF SERIAL IS MISSING: Show the Serial Input Box
                     var serialControl = new SerialNumberControl();
-
-                    // Pre-fill last serial if available
-                    if (!string.IsNullOrEmpty(LastSerialNumber))
-                        serialControl.SetSerialNumber(LastSerialNumber);
+                    // (LastSerialNumber is NOT set here so the box starts empty)
 
                     string? serialResult = serialControl.ShowDialogBlocking();
 
@@ -54,60 +55,44 @@ namespace FTS_OperatorGUI.Services
                     {
                         snProp.SetValue(settings, serialResult);
                         LastSerialNumber = serialResult;
-
-                        if (mainWindow.DataContext is TestPlanModel tm)
-                            tm.SerialNumber = serialResult;
-
-#if DEBUG
-                        Debug.WriteLine($"🔄 SerialNumber stored: {serialResult}");
-#endif
+                        if (model != null) model.SerialNumber = serialResult;
                     }
 
-                    return; // SerialNumber handled, skip standard dialog
+                    return; // 🛑 EXIT: After entering Serial, do not show the "No Message" box
                 }
 
-                // -----------------------------------------
-                // 🔹 Standard Dialog Handling
-                // -----------------------------------------
-                string message = settings.GetType().GetProperty("Message")?.GetValue(settings)?.ToString()
-                                 ?? "No message provided";
+                // -----------------------------------------------------------------
+                // 2. MESSAGE & PICTURE LOGIC (Only runs if no Serial property exists)
+                // -----------------------------------------------------------------
+                PropertyInfo? msgProp = settingsType.GetProperty("Message");
+                PropertyInfo? picProp = settingsType.GetProperty("Picture");
 
-                string buttonName = settings.GetType().GetProperty("Buttons")?.GetValue(settings)?.ToString()
-                                    ?? "YesNo";
+                // If this isn't a message step either, just get out
+                if (msgProp == null && picProp == null) return;
 
+                string message = msgProp?.GetValue(settings)?.ToString() ?? "No message provided";
+
+                // Find Picture Path
+                string? picturePath = null;
+                if (model != null && picProp?.GetValue(settings) is OpenTap.Picture pic && !string.IsNullOrWhiteSpace(pic.Source))
+                {
+                    string picFile = Path.GetFileName(pic.Source);
+                    if (!string.IsNullOrEmpty(model.TestPlanPath))
+                        picturePath = FileSearchHelper.SearchFileUpAndDown(model.TestPlanPath, picFile, "Pictures");
+                }
+
+                // Setup Buttons
+                string buttonName = settingsType.GetProperty("Buttons")?.GetValue(settings)?.ToString() ?? "Ok";
                 DialogButtons dialogButtons = buttonName switch
                 {
                     "Ok" => DialogButtons.Ok,
-                    "Cancel" => DialogButtons.Cancel,
                     "OkCancel" => DialogButtons.OkCancel,
-                    "Yes" => DialogButtons.Yes,
-                    "No" => DialogButtons.No,
                     "YesNo" => DialogButtons.YesNo,
-                    "Abort" => DialogButtons.Abort,
-                    "Retry" => DialogButtons.Retry,
-                    "Ignore" => DialogButtons.Ignore,
-                    _ => DialogButtons.YesNo
+                    _ => DialogButtons.Ok
                 };
 
-                var pictureProp = settings.GetType().GetProperty("Picture");
-                string? picturePath = null;
-
-                if (mainWindow.DataContext is TestPlanModel tmModel &&
-                    pictureProp?.GetValue(settings) is OpenTap.Picture pic &&
-                    !string.IsNullOrWhiteSpace(pic.Source))
-                {
-                    string picFile = System.IO.Path.GetFileName(pic.Source);
-
-                    if (!string.IsNullOrEmpty(tmModel.TestPlanPath))
-                        picturePath = FileSearchHelper.SearchFileUpAndDown(tmModel.TestPlanPath, picFile, "Pictures");
-                }
-
-                var dialogControl = new StandardDialogControl(
-                    picturePath ?? "",
-                    message,
-                    dialogButtons
-                );
-
+                // Create and Show Standard Dialog
+                var dialogControl = new StandardDialogControl(picturePath ?? "", message, dialogButtons);
                 dialogControl.StartCountdown(timeout);
 
                 var window = new Window
@@ -121,59 +106,28 @@ namespace FTS_OperatorGUI.Services
                 };
 
                 var frame = new DispatcherFrame();
-
-                tapThread.AbortToken.Register(() =>
-                {
-                    Application.Current.Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        if (window.IsVisible)
-                            window.Close();
-                        frame.Continue = false;
-                    }));
-                });
-
                 window.Closed += (_, _) => frame.Continue = false;
+
+                // Handle Abort during wait
+                tapThread.AbortToken.Register(() =>
+                    Application.Current.Dispatcher.BeginInvoke(() => { if (window.IsVisible) window.Close(); }));
 
                 window.Show();
                 Dispatcher.PushFrame(frame);
 
-#if DEBUG
-                Debug.WriteLine($"[WpfUserInput] Dialog result = {dialogControl.Result}");
-#endif
-
-                // Map result to enum if needed
-                PropertyInfo? targetProp = buttonName switch
-                {
-                    "YesNo" => settings.GetType().GetProperty("Input1"),
-                    "OkCancel" => settings.GetType().GetProperty("Input2"),
-                    _ => null
-                };
-
+                // Map Result back to Input1/Input2 properties
+                PropertyInfo? targetProp = buttonName == "YesNo" ? settingsType.GetProperty("Input1") : settingsType.GetProperty("Input2");
                 if (targetProp != null && targetProp.PropertyType.IsEnum)
                 {
-                    string enumName = buttonName switch
-                    {
-                        "YesNo" => dialogControl.Result == DialogButton.Yes ? "Yes" : "No",
-                        "OkCancel" => dialogControl.Result == DialogButton.Ok ? "Ok" : "Cancel",
-                        _ => dialogControl.Result.ToString() ?? "None"
-                    };
-
                     try
                     {
-                        object enumValue = Enum.Parse(targetProp.PropertyType, enumName);
-                        targetProp.SetValue(settings, enumValue);
-#if DEBUG
-                        Debug.WriteLine($"[WpfUserInput] ✅ Stored {enumName} in {targetProp.Name}");
-#endif
+                        string resultStr = (buttonName == "YesNo")
+                            ? (dialogControl.Result == DialogButton.Yes ? "Yes" : "No")
+                            : (dialogControl.Result == DialogButton.Ok ? "Ok" : "Cancel");
+
+                        targetProp.SetValue(settings, Enum.Parse(targetProp.PropertyType, resultStr));
                     }
-                    catch (Exception ex)
-                    {
-#if DEBUG
-                        Debug.WriteLine($"[WpfUserInput] ❌ Failed to set {targetProp.Name}: {ex.Message}");
-#else
-                        _ = ex; // This "uses" the variable to silence the warning
-#endif
-                    }
+                    catch { /* Ignore parse errors */ }
                 }
             });
         }

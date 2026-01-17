@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Numerics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Threading;
@@ -99,7 +100,7 @@ namespace FTS_OperatorGUI.Models
 
 
 
-       private string? _testSettingsPath;
+        private string? _testSettingsPath;
 
         public string? TestSettingsPath
         {
@@ -320,10 +321,15 @@ namespace FTS_OperatorGUI.Models
                 // ------------------------------
                 // 3️⃣ Load TestPlan
                 // ------------------------------
+
+
+
                 TestPlan testPlan;
                 try
                 {
                     testPlan = TestPlan.Load(TestPlanPath);
+
+
                 }
                 catch (TestPlan.PlanLoadException ex)
                 {
@@ -365,8 +371,8 @@ namespace FTS_OperatorGUI.Models
                         mw.StatusBox.ScrollToHome();
                     }
 
-                        // Reset overall test state
-                        PlanVerdict = Verdict.Inconclusive;
+                    // Reset overall test state
+                    PlanVerdict = Verdict.Inconclusive;
                     TestPlanRunning = true;
                     _testStartTime = DateTime.Now;
                 });
@@ -395,6 +401,7 @@ namespace FTS_OperatorGUI.Models
 
         };
 
+
                 source = new CancellationTokenSource();
 
                 try
@@ -402,7 +409,7 @@ namespace FTS_OperatorGUI.Models
                     // ------------------------------
                     // 7️⃣ Execute TestPlan inside a Session
                     // ------------------------------
-                    using (Session.Create(SessionOptions.RedirectLogging | SessionOptions.OverlayComponentSettings))
+                    using (Session.Create(SessionOptions.OverlayComponentSettings))
                     {
                         var run = await testPlan.ExecuteAsync(
                             allListeners,  // ResultListeners
