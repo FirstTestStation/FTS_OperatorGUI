@@ -62,6 +62,9 @@ namespace FTS_OperatorGUI
             // Attach early log listener
             OpenTap.Log.AddListener(new EarlyLogListener());
 
+            StatusColorizer = new LineColorizer();
+            StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
+
             SetupLogging(); //moved on app startup
 
             var settings = EngineSettings.Current;
@@ -79,8 +82,7 @@ namespace FTS_OperatorGUI
             LoadRecentTestPlans();
             LoadRecentTestSettings();
 
-            StatusColorizer = new LineColorizer();
-            StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
+
 
             // Create a filtered view of PlanSteps to show only visible items
             var collectionView = CollectionViewSource.GetDefaultView(testPlanModel.PlanSteps);

@@ -3,11 +3,14 @@
          Version="1.0.0"
          xmlns="http://opentap.io/schemas/package">
 
-  <Description>OpenTAP Operator GUI</Description>
-  <Owner>Open Source</Owner>
+  <Description>FTS Operator Graphical User Interface (GUI) is an open-source application 
+  designed to run OpenTAP TestPlans in a production environment. 
+  
+  More information on https://firstteststation.github.io/FTS_Website/</Description>
+  <Owner>FirstTestStation</Owner>
 
   <Dependencies>
-    <Package Name="OpenTAP" Version="9.31.1" />
+    <Package Name="OpenTAP" Version="^9.32.0" />
   </Dependencies>
 
 
