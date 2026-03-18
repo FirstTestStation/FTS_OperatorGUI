@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Numerics;
 using System.Reflection;
+using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -455,6 +456,9 @@ namespace FTS_OperatorGUI.Models
                         OnTestCompleted(PlanVerdict);
                     });
 
+                
+
+
                     // ------------------------------
                     // 9️⃣ Cleanup GUI log listeners (safe after session)
                     // ------------------------------
@@ -468,7 +472,6 @@ namespace FTS_OperatorGUI.Models
                 }
             });
         }
-
 
         // Recursive reset for all StepInfo objects
         public static void ResetStepStatuses(IEnumerable<StepInfo> steps)
@@ -509,7 +512,7 @@ namespace FTS_OperatorGUI.Models
 
 
             // Get final CSV and log paths
-            var (csvPath, logPath) = ResultListenerHelper.GetFinalResultPaths(model.SerialNumber ?? string.Empty);
+            var (csvPath, logPath) = ResultListenerHelper.GetFinalResultPaths("TestResults");
 
             Application.Current.Dispatcher.Invoke(() =>
             {

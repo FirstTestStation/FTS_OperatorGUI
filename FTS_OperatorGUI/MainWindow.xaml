@@ -290,7 +290,7 @@
           HeadersVisibility="Column"
           GridLinesVisibility="Horizontal"
           AlternationCount="2"
-          AlternatingRowBackground="{DynamicResource MaterialDesign.Header.Foreground}"
+          AlternatingRowBackground="{DynamicResource MaterialDesign.Brush.DataGrid.ComplementaryBackground}"
           ColumnHeaderHeight="30"
           RowHeight="27"
           IsReadOnly="True"
@@ -333,7 +333,7 @@
                     <!-- Row Visibility Binding + Foreground Fix -->
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
-                            <Setter Property="Background" Value="{DynamicResource MaterialDesign.Brush.ToggleButton.Background}" />
+                            <Setter Property="Background" Value="{DynamicResource  MaterialDesign.Brush.Chip.Background}" />
                             <Setter Property="Foreground" Value="{DynamicResource MaterialDesign.Brush.Foreground}" />
                             <Setter Property="BorderBrush" Value="Transparent" />
                             <Setter Property="BorderThickness" Value="0" />

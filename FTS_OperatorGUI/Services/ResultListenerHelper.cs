@@ -42,20 +42,18 @@ namespace FTS_OperatorGUI
         /// Finds the final CSV file path for a given serial number.
         /// Falls back to TBD if the serial number isn't in the file yet.
         /// </summary>
-        public static string GetFinalCsvPath(string serialNumber)
+        public static string GetFinalCsvPath(string TableName)
         {
-            if (string.IsNullOrWhiteSpace(serialNumber))
+            if (string.IsNullOrWhiteSpace(TableName))
                 return string.Empty;
 
             string resultsDir = Path.Combine(Environment.CurrentDirectory, "Results");
             if (!Directory.Exists(resultsDir)) return string.Empty;
 
-            string safeSerial = serialNumber.Replace('.', '_');
             string pattern = $"*{DateTime.Now:yyyy-MM-dd}*.csv";
 
-            // 1️⃣ Try actual serial number
             var files = Directory.GetFiles(resultsDir, pattern)
-                                 .Where(f => Path.GetFileName(f).Contains(safeSerial, StringComparison.OrdinalIgnoreCase))
+                                 .Where(f => Path.GetFileName(f).Contains(TableName, StringComparison.OrdinalIgnoreCase))
                                  .OrderByDescending(File.GetLastWriteTime)
                                  .ToList();
 
@@ -118,9 +116,9 @@ namespace FTS_OperatorGUI
         /// <summary>
         /// Convenience method to get both CSV and Log paths for a serial number.
         /// </summary>
-        public static (string CsvPath, string LogPath) GetFinalResultPaths(string serialNumber)
+        public static (string CsvPath, string LogPath) GetFinalResultPaths(string TableName)
         {
-            string csv = GetFinalCsvPath(serialNumber);
+            string csv = GetFinalCsvPath(TableName);
             string log = GetFinalLogPath(csv);
             return (csv, log);
         }

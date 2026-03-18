@@ -10,7 +10,7 @@
   <Owner>FirstTestStation</Owner>
 
   <Dependencies>
-    <Package Name="OpenTAP" Version="^9.32.0" />
+    <Package Name="OpenTAP" Version="^9.32.2" />
   </Dependencies>
 
 
@@ -18,12 +18,12 @@
   <Files>
     <File Path="FTS_OperatorGUI.exe" />
     <File Path="FTS_OperatorGUI.dll" />
-    <File Path="Packages/Fts_operatorGUI/Logo/logo.png" />
-    <File Path="Packages/Fts_operatorGUI/Logo/changelogo.txt" />
-    <File Path="Packages/Fts_OperatorGUI/ICSharpCode.AvalonEdit.dll" />
-    <File Path="Packages/Fts_OperatorGUI/MaterialDesignThemes.Wpf.dll" />
-    <File Path="Packages/Fts_OperatorGUI/MaterialDesignColors.dll" />
-    <File Path="Packages/Fts_OperatorGUI/Microsoft.Xaml.Behaviors.dll" />
+    <File Path="Packages/FTS_operatorGUI/Logo/logo.png" />
+    <File Path="Packages/FTS_operatorGUI/Logo/changelogo.txt" />
+    <File Path="Packages/FTS_OperatorGUI/ICSharpCode.AvalonEdit.dll" />
+    <File Path="Packages/FTS_OperatorGUI/MaterialDesignThemes.Wpf.dll" />
+    <File Path="Packages/FTS_OperatorGUI/MaterialDesignColors.dll" />
+    <File Path="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll" />
   </Files>
 
 </Package>

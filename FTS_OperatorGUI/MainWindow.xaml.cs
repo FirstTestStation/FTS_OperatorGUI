@@ -108,7 +108,7 @@ namespace FTS_OperatorGUI
 
         }
 
-   
+
 
         private void FlatSteps_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
@@ -159,7 +159,7 @@ namespace FTS_OperatorGUI
             foreach (var path in searchPaths)
             {
                 string status = File.Exists(path) ? "[FOUND]" : "[MISSING]";
-             //   log.ReportLog($"{status} {path}", "Debug");
+                //   log.ReportLog($"{status} {path}", "Debug");
             }
 
             string? logoToLoad = searchPaths.FirstOrDefault(File.Exists);
@@ -825,7 +825,7 @@ namespace FTS_OperatorGUI
         }
 
 
-       
+
         /// <summary>
         /// Centralized method to load a TapSettings file and update the application state.
         /// </summary>
