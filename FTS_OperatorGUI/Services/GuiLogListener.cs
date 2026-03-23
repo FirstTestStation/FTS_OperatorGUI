@@ -45,33 +45,45 @@ namespace FTS_OperatorGUI
         public void EventsLogged(IEnumerable<Event> events)
         {
             if (events == null) return;
-
             foreach (var ev in events)
             {
                 // Extract raw message
                 string message = ev.GetType().GetField("Message")?.GetValue(ev) as string ?? "<null>";
                 int eventType = ev.GetType().GetField("EventType")?.GetValue(ev) as int? ?? 0;
                 string level = MapEventTypeToLevel(eventType);
+#if DEBUG
+        Debug.WriteLine($"🖥 GuiLogListener → Raw [{level}]: {message}");
+#endif
+                // Capture all [META] key-value pairs
+                foreach (Match m in Regex.Matches(message, @"\[META\]:(\w+):(\S+)", RegexOptions.IgnoreCase))
+                {
+                    string key = m.Groups[1].Value.Trim();
+                    string value = m.Groups[2].Value.Trim();
+
+                    // Store every META entry in the list
+                    TestPlanModel.Instance?.MetaMessages.Add((key, value));
 
 #if DEBUG
-                Debug.WriteLine($"🖥 GuiLogListener → Raw [{level}]: {message}");
-#endif
-                // Capture DUT SerialNumber from plugin by checkin for the keyword: [KEY] 
-                if (string.IsNullOrEmpty(TestPlanModel.Instance?.SerialNumber))
-                {
-                    Match m = Regex.Match(message, @"\[KEY\]\s*(\w+)\s*:\s*(\S+)", RegexOptions.IgnoreCase);
-                    if (m.Success)
-                    {
-                        string key = m.Groups[1].Value.Trim();
-                        string value = m.Groups[2].Value.Trim();
+            Debug.WriteLine($"🖥 GuiLogListener → META captured: {key} = {value}");
 
-                        if (key.Equals("DUTSerialNumber", StringComparison.OrdinalIgnoreCase))
+
+#endif
+
+
+                    // Handle specific known keys
+                    if (key.Equals("DUTSerialNumber", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (TestPlanModel.Instance != null &&
+                            string.IsNullOrEmpty(TestPlanModel.Instance.SerialNumber))
                         {
-                            if (TestPlanModel.Instance != null)
-                                TestPlanModel.Instance.SerialNumber = value;
+                            TestPlanModel.Instance.SerialNumber = value;
                         }
                     }
+                    // Add more key handlers here as needed:
+                    // else if (key.Equals("FirmwareVersion", ...)) { ... }
                 }
+
+               
 
                 // If GUI not ready yet, store early messages
                 if (OnLogReported == null)

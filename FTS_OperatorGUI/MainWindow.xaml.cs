@@ -106,6 +106,11 @@ namespace FTS_OperatorGUI
             // 🔑 Subscribe to FlatSteps changes so we can scroll when Passed changes
             testPlanModel.FlatSteps.CollectionChanged += FlatSteps_CollectionChanged;
 
+            // Start on app launch
+            ResultListenerHelper.StartNetworkRetryLoop();
+
+            Closed += (s, e) => ResultListenerHelper.StopNetworkRetryLoop();
+
         }
 
 

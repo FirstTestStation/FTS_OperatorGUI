@@ -23,6 +23,7 @@ namespace FTS_OperatorGUI.Models
         public ObservableCollection<StepInfo> FlatSteps { get; } = new();
         public ObservableCollection<StatusMessage> AllMessages { get; set; } = new();
         public ObservableCollection<StatusMessage> FilteredMessages { get; } = new();
+        public List<(string Key, string Value)> MetaMessages { get; } = new();
         public bool IsTapSettingsLoaded { get; set; } = false;
 
         private ResultListener? _csvResultListener;
@@ -504,53 +505,54 @@ namespace FTS_OperatorGUI.Models
 
         public void OnTestCompleted(Verdict result)
         {
-
-
             if (Application.Current.MainWindow is not MainWindow mw ||
                 mw.DataContext is not TestPlanModel model)
                 return;
 
+            // Get log path separately (CSV will be renamed by FinalizeAndDistributeCsv)
+            var (_, logPath) = ResultListenerHelper.GetFinalResultPaths("TestResults");
 
-            // Get final CSV and log paths
-            var (csvPath, logPath) = ResultListenerHelper.GetFinalResultPaths("TestResults");
+            // --- Rename + move to LocalFolder + copy to NetworkFolder ---
+            string finalCsvPath = "";
+            try
+            {
+   
+               finalCsvPath = ResultListenerHelper.FinalizeAndDistributeCsv("TestResults");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"CSV finalize failed: {ex.Message}");
+                Application.Current.Dispatcher.Invoke(() =>
+                    mw.GuiLogListener?.ReportLog($"⚠ CSV finalize failed: {ex.Message}", "Warning"));
+            }
 
+            // --- Update GUI log ---
             Application.Current.Dispatcher.Invoke(() =>
             {
-                if (Application.Current.MainWindow is MainWindow mw && mw.GuiLogListener != null)
+                if (mw.GuiLogListener != null)
                 {
-                    // Log CSV path
-                    if (!string.IsNullOrEmpty(csvPath))
-                    {
-                        mw.GuiLogListener.ReportLog($"CSV: {csvPath}", "Summary");
-                    }
-
-                    // Log log file path
+                    if (!string.IsNullOrEmpty(finalCsvPath))
+                        mw.GuiLogListener.ReportLog($"CSV: {finalCsvPath}", "Summary");
                     if (!string.IsNullOrEmpty(logPath))
-                    {
                         mw.GuiLogListener.ReportLog($"Log: {logPath}", "Summary");
-                    }
                 }
             });
 
-
 #if DEBUG
-            Debug.WriteLine($"CSV: {csvPath}");
+            Debug.WriteLine($"CSV: {finalCsvPath}");
             Debug.WriteLine($"Log: {logPath}");
 #endif
 
-            // Clear serial number if test passed
+            // --- Clear serial number on pass ---
             if (result == Verdict.Pass && !string.IsNullOrWhiteSpace(model.SerialNumber))
             {
                 LastSerialNumber = null;
                 model.SerialNumber = string.Empty;
             }
+
+            // --- Clear META for next run ---
+            TestPlanModel.Instance?.MetaMessages.Clear();
         }
-
-
-
-
-
-
 
         public void LoadStepInfo()
         {

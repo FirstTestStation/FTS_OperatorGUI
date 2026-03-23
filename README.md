@@ -40,7 +40,9 @@ Designed primarily for the FTS project, most testing and validation has been per
 ### 3. 🏷️ Production Readiness & Traceability
 
 * **Serial Number Integration:** The application strongly encourages the use of **Serial Numbers**, which serve as the key identifier for comprehensive **production traceability** and logging
-* **Plugin Validation:** Automates test sequences, validates the presence of necessary OpenTAP plugins, and provides clear warnings to operators if required plugins are missing before execution begins
+* **Plugin Validation:** Automates test sequences, validates the presence of necessary OpenTAP plugins, and provides clear warnings to operators if required plugins are missing before 
+execution begins
+* **Result Publishing** The application can save results to a local folder and/or a network folder, with automatic queuing if the network is unavailable. This requires the configuration step  **Setup Results Data** from FTS_InterconnectIOBox plugin
 
 ### 4. 📊 Real-time Monitoring
 
