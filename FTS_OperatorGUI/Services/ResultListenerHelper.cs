@@ -242,12 +242,19 @@ namespace FTS_OperatorGUI
             var (csvPath, _) = GetFinalResultPaths(baseName);
 
             if (string.IsNullOrEmpty(csvPath) || !File.Exists(csvPath))
-                return csvPath ?? "";
+            return csvPath ?? "";
 
             string resolvedName = ResolveCsvName(meta);
             string saveMode = GetMeta(meta, "SaveMode");
             string localFolder = GetMeta(meta, "LocalFolder");
             string networkFolder = GetMeta(meta, "NetworkFolder");
+
+            // No change required return path
+            if (string.IsNullOrWhiteSpace(saveMode))
+            { 
+                return csvPath; // if SaveMode not defined, exit. SaveMode is defined with special TestStep
+            }
+
 
             // --------------------------------------------------------------------
             // ✅ Preserve OpenTAP suffix (date + verdict)

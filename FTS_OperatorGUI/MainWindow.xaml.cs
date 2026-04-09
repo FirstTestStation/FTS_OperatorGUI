@@ -264,14 +264,7 @@ namespace FTS_OperatorGUI
             popup.ShowDialog();
         }
 
-        public static bool IsCsvPluginInstalled()
-        {
-            // Get all loaded OpenTAP plugins
-            var plugins = PluginManager.GetAllPlugins();
-
-            // CSV plugin is named "CSV"
-            return plugins.Any(p => p.Name.Equals("CSV", StringComparison.OrdinalIgnoreCase));
-        }
+    
 
         private void InitializeMessageBusHandler()
         {

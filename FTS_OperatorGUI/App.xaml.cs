@@ -56,6 +56,8 @@ namespace FTS_OperatorGUI
                 Environment.SetEnvironmentVariable("TAP_PATH", openTapDir);
                 Environment.SetEnvironmentVariable("OPENTAP_INIT_DIRECTORY", openTapDir);
 
+                System.Diagnostics.Debug.WriteLine($"TAP_PATH: {openTapDir}");
+
                 // CRITICAL FIX: Manually inject valid paths into OpenTAP's PluginManager
                 // This prevents the "Value cannot be null (Parameter 'path')" error in AssemblyFinder
                 var pluginManagerType = typeof(ComponentSettings).Assembly.GetType("OpenTap.PluginManager");

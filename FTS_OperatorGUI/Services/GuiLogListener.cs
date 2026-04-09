@@ -71,7 +71,7 @@ namespace FTS_OperatorGUI
 
 
                     // Handle specific known keys
-                    if (key.Equals("DUTSerialNumber", StringComparison.OrdinalIgnoreCase))
+                    if (key.Equals("SerialNumber", StringComparison.OrdinalIgnoreCase))
                     {
                         if (TestPlanModel.Instance != null &&
                             string.IsNullOrEmpty(TestPlanModel.Instance.SerialNumber))
