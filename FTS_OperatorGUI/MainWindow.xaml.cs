@@ -552,9 +552,11 @@ namespace FTS_OperatorGUI
 
             // ------------------------------------------------
             // Prepare steps BEFORE execution
+            // Removed to not expand test plan steps before execution
+            // Was too intrusive for users who want to keep steps collapsed
             // ------------------------------------------------
-            ExpandAllSteps(testPlanModel.PlanSteps);
-            BuildFlatSteps(testPlanModel.PlanSteps);
+            //      ExpandAllSteps(testPlanModel.PlanSteps);
+            //      BuildFlatSteps(testPlanModel.PlanSteps);
 
             // ------------------------------------------------
             // Run test (CSV is added inside RunTestPlan)

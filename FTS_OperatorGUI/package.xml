@@ -1,13 +1,18 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Package Name="FTS_OperatorGUI"
+         xmlns="http://opentap.io/schemas/package"
+         InfoLink="https://firstteststation.github.io/FTS_Website/"
          Version="1.0.0"
-         xmlns="http://opentap.io/schemas/package">
+         OS="Windows,Linux">
 
-  <Description>FTS Operator Graphical User Interface (GUI) is an open-source application 
-  designed to run OpenTAP TestPlans in a production environment. 
-  
-  More information on https://firstteststation.github.io/FTS_Website/</Description>
+  <Description>
+    TS Operator Graphical User Interface (GUI) is an open-source application
+    designed to run OpenTAP TestPlans in a production environment.
+    More information: https://firstteststation.github.io/FTS_Website/
+  </Description>
+
   <Owner>FirstTestStation</Owner>
+
 
   <Dependencies>
     <Package Name="OpenTAP" Version="^9.32.2" />
