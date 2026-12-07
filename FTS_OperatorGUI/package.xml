@@ -15,7 +15,7 @@
 
 
   <Dependencies>
-    <Package Name="OpenTAP" Version="^9.32.2" />
+    <Package Name="OpenTAP" Version="^9.34.0" />
   </Dependencies>
 
 
@@ -29,6 +29,11 @@
     <File Path="Packages/FTS_OperatorGUI/MaterialDesignThemes.Wpf.dll" />
     <File Path="Packages/FTS_OperatorGUI/MaterialDesignColors.dll" />
     <File Path="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll" />
+    <!-- License -->
+    <File Path="Packages/FTS_OperatorGUI/LICENSE.txt"/>
+
+
+    
   </Files>
 
 </Package>

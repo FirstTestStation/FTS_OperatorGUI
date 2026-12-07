@@ -44,9 +44,12 @@ namespace FTS_OperatorGUI
         /// </summary>
         public void EventsLogged(IEnumerable<Event> events)
         {
+
             if (events == null) return;
             foreach (var ev in events)
             {
+                string source = ev.Source ?? "";
+                Debug.WriteLine($"[SOURCE] '{source}'");
                 // Extract raw message
                 string message = ev.GetType().GetField("Message")?.GetValue(ev) as string ?? "<null>";
                 int eventType = ev.GetType().GetField("EventType")?.GetValue(ev) as int? ?? 0;

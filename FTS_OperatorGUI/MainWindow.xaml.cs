@@ -1,7 +1,10 @@
-﻿using FTS_OperatorGUI.Services;  // for OpenTapLocator
+﻿using FTS_OperatorGUI.Helpers;
+using FTS_OperatorGUI.Models;
+using FTS_OperatorGUI.Services;  // for OpenTapLocator
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Rendering;
 using MaterialDesignThemes.Wpf;
+using Microsoft.VisualBasic.Logging;
 using Microsoft.Win32;
 using OpenTap;
 using System.Collections.ObjectModel;
@@ -20,8 +23,6 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using FTS_OperatorGUI.Models;
-using FTS_OperatorGUI.Helpers;
 
 
 namespace FTS_OperatorGUI
@@ -59,30 +60,34 @@ namespace FTS_OperatorGUI
 
             InitializeComponent();
 
+            // Show the app version and the OpenTAP runtime version in the window title
+            var openTapAsm = typeof(OpenTap.TestPlan).Assembly;
+            var openTapVersion = FileVersionInfo.GetVersionInfo(openTapAsm.Location)
+                                                .ProductVersion?.Split('+')[0]
+                                 ?? openTapAsm.GetName().Version?.ToString(3);
+            var appVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+
+            Title = $"Operator GUI v{appVersion}";
+            OpenTapVersionText.Text = $"OpenTAP {openTapVersion}";
+
             // Attach early log listener
             OpenTap.Log.AddListener(new EarlyLogListener());
 
             StatusColorizer = new LineColorizer();
             StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
 
-            SetupLogging(); //moved on app startup
+            SetupLogging(); // moved on app startup
 
             var settings = EngineSettings.Current;
 #if DEBUG
-            Debug.WriteLine($"SessionLogPath MainWindow = {settings.SessionLogPath}");
+    Debug.WriteLine($"SessionLogPath MainWindow = {settings.SessionLogPath}");
+    Debug.WriteLine($"GUI current dir: {Environment.CurrentDirectory}");
 #endif
 
             SetLogo("logo.png");
 
-            // Example: Use assembly version from project properties
-            var version = System.Reflection.Assembly.GetExecutingAssembly()
-                                 .GetName().Version?.ToString();
-            this.Title = $"Operator GUI v{version}";
-
             LoadRecentTestPlans();
             LoadRecentTestSettings();
-
-
 
             // Create a filtered view of PlanSteps to show only visible items
             var collectionView = CollectionViewSource.GetDefaultView(testPlanModel.PlanSteps);
@@ -95,7 +100,7 @@ namespace FTS_OperatorGUI
 
             OpenTap.UserInput.SetInterface(new FTS_OperatorGUI.Services.WpfUserInput());
 #if DEBUG
-            System.Diagnostics.Debug.WriteLine("UserInput.Interface = " + OpenTap.UserInput.GetInterface()?.GetType().Name);
+    Debug.WriteLine("UserInput.Interface = " + OpenTap.UserInput.GetInterface()?.GetType().Name);
 #endif
 
             InitializeMessageBusHandler();
@@ -103,16 +108,14 @@ namespace FTS_OperatorGUI
             // Listen for key presses
             this.PreviewKeyDown += MainWindow_PreviewKeyDown;
 
-            // 🔑 Subscribe to FlatSteps changes so we can scroll when Passed changes
+            // Subscribe to FlatSteps changes so we can scroll when Passed changes
             testPlanModel.FlatSteps.CollectionChanged += FlatSteps_CollectionChanged;
 
             // Start on app launch
             ResultListenerHelper.StartNetworkRetryLoop();
 
             Closed += (s, e) => ResultListenerHelper.StopNetworkRetryLoop();
-
         }
-
 
 
         private void FlatSteps_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -608,24 +611,24 @@ namespace FTS_OperatorGUI
 
         private void LoadTestPlanFile(string fullPath, TestPlanModel testPlanModel)
         {
+            if (Application.Current.MainWindow is not MainWindow mw || mw.GuiLogListener == null)
+                return;
+
+            var log = mw.GuiLogListener; // your GuiLogListener instance
+
             // --- Reset model state ---
             testPlanModel.SerialNumber = string.Empty;
             testPlanModel.TestPlanPath = fullPath;
 
-            // --- Determine project root ---
-            string projectRoot = Path.GetDirectoryName(Path.GetFullPath(fullPath))
-                ?? throw new InvalidOperationException("Cannot determine root folder.");
+            string appDir = AppContext.BaseDirectory;
 
-            EngineSettings.LoadWorkingDirectory(projectRoot);
-            Directory.SetCurrentDirectory(projectRoot);
+            Directory.SetCurrentDirectory(appDir);
+            log.ReportLog($"PATH: Working directory: {Environment.CurrentDirectory}", "Info");
 
-#if DEBUG
-            Debug.WriteLine("Project Root set to: {0}", projectRoot);
-#endif
 
             // --- Load TapSettings (optional, but validated) ---
             var settingsHelper = new LoadSettingHelper();
-            bool tapSettingsLoaded;
+            string tapSettingsLoaded;
 
             try
             {
@@ -634,10 +637,16 @@ namespace FTS_OperatorGUI
             }
             catch (FileNotFoundException ex)
             {
+                log.ReportLog($"FAIL: Settings file not Found {fullPath}", "Info");
                 ShowCustomPopup(ex.Message);
                 testPlanModel.TestPlanPath = string.Empty;
                 return;
             }
+
+            if (!string.IsNullOrEmpty(tapSettingsLoaded))
+                log.ReportLog($"SUCCESS: Settings file loaded {tapSettingsLoaded}", "Info");
+            
+
 
             try
             {
@@ -672,6 +681,7 @@ namespace FTS_OperatorGUI
             }
             catch (OpenTap.TestPlan.PlanLoadException ex)
             {
+                log.ReportLog($"FAIL: Missing plugins", "Info");
                 string msg =
                     "Load Error: The testplan could not be loaded because required plugin(s) are missing.\n" +
                     "Please install missing plugin(s).\n\nDetails:\n" + ex.Message;
@@ -684,6 +694,7 @@ namespace FTS_OperatorGUI
             }
             catch (Exception ex)
             {
+                log.ReportLog($"FAIL: Error while loading the test plan", "Info");
                 string msg = $"Load Error: An unexpected error occurred while loading the test plan:\n{ex.Message}";
                 ShowCustomPopup(msg);
                 StatusBox.AppendText(msg + "\n");

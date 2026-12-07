@@ -1,139 +1,118 @@
 ﻿#nullable enable
 using System.Collections.Specialized;
+using System.Diagnostics;
 using System.IO;
 using System.Xml.Linq;
-using System.Diagnostics;
 using FTS_OperatorGUI.Models;
 
 namespace FTS_OperatorGUI.Helpers
 {
     public class LoadSettingHelper
     {
-        public static bool TryLoadTapSettings(string planPath, TestPlanModel model)
+        public static string TryLoadTapSettings(string planPath, TestPlanModel model)
         {
-            string? settingPath = ExtractSettingsFileFromTapPlan(planPath);
+            var (declared, resolved) = ResolveSettingsFile(planPath);
 
-            // No TapSettings referenced → not an error
-            if (string.IsNullOrEmpty(settingPath))
-                return false;
-
-            string planDir = Path.GetDirectoryName(planPath)
-                ?? throw new InvalidOperationException("Cannot determine plan directory.");
-
-            string fullSettingPath = File.Exists(settingPath)
-                ? settingPath
-                : Path.Combine(planDir, Path.GetFileName(settingPath));
-
-            if (!File.Exists(fullSettingPath))
+            if (declared && resolved == null)
                 throw new FileNotFoundException(
-                    "Settings File (.TapSettings) is missing.",
-                    fullSettingPath);
+                    "The settings file declared in the test plan was not found. See Debug output for the paths tried.",
+                    planPath);
 
-            model.LoadTapSettings(fullSettingPath);
-            return true;
+            if (!declared)
+            {
+                Debug.WriteLine("[SETTINGS] Plan declares no settings file; leaving current settings unchanged.");
+                return string.Empty;
+            }
+
+            // Plan declares nothing -> optional fallback to the last used file
+            /*
+            if (!declared)
+            {
+                resolved = FirstExistingRecentFile();
+                if (resolved == null) return string.Empty;
+            }
+            */
+
+            model.LoadTapSettings(resolved!);
+            return resolved!;
         }
 
-
-        /// <summary>
-        /// Extracts and validates the Settings file path from a TestPlan XML.
-        /// Checks <SettingsFile>, then <AltPath>, and finally the recent settings list.
-        /// </summary>
-        /// <param name="testPlanFilePath">Full path to the .TapPlan file.</param>
-        /// <returns>The resolved and existing full path to the Settings file, or null if not found.</returns>
+        // Kept for existing callers: returns the path the plan declares, or null
         public static string? ExtractSettingsFileFromTapPlan(string testPlanFilePath)
-        {
-            const string SettingsTag = "SettingsFile";
-            const string AltPathTag = "AltPath";
+            => ResolveSettingsFile(testPlanFilePath).resolved;
 
+        private static (bool declared, string? resolved) ResolveSettingsFile(string testPlanFilePath)
+        {
             try
             {
-                // Load the .TapPlan XML
-                XDocument testPlanDocument = XDocument.Load(testPlanFilePath);
-
-                // Read the SettingsFile and AltPath elements
-                XElement? settingsElement = testPlanDocument.Descendants(SettingsTag).FirstOrDefault();
-                XElement? altPathElement = testPlanDocument.Descendants(AltPathTag).FirstOrDefault();
-
-                string? settingsPath = settingsElement?.Value?.Trim();
-                string? altPath = altPathElement?.Value?.Trim();
+                var doc = XDocument.Load(testPlanFilePath);
+                string? settingsPath = doc.Descendants("SettingsFile").FirstOrDefault()?.Value?.Trim();
+                string? altPath = doc.Descendants("AltPath").FirstOrDefault()?.Value?.Trim();
 
                 if (string.IsNullOrEmpty(settingsPath))
                 {
-#if DEBUG
-                    Debug.WriteLine($"Missing '{SettingsTag}' element in TestPlan XML.");
-#endif
-                    return null;
+                    Debug.WriteLine("[SETTINGS] Plan has no 'SettingsFile' element.");
+                    return (false, null);
                 }
 
-                // Resolve relative path from TestPlan location
-                string planDirectory = Path.GetDirectoryName(Path.GetFullPath(testPlanFilePath)) ?? string.Empty;
-                string primaryFullPath = Path.GetFullPath(Path.Combine(planDirectory, settingsPath));
+                string fullPlan = Path.GetFullPath(testPlanFilePath);
+                string planDir = Path.GetDirectoryName(fullPlan) ?? "";
+                string planName = Path.GetFileNameWithoutExtension(fullPlan);
+                string fileName = Path.GetFileName(settingsPath.Replace('/', '\\'));
 
-                // 1️⃣ Check the primary path
-                if (File.Exists(primaryFullPath))
+                string Expand(string s) => s
+                    .Replace("<TestPlanDir>", planDir, StringComparison.OrdinalIgnoreCase)
+                    .Replace("<TestPlanName>", planName, StringComparison.OrdinalIgnoreCase);
+
+                var candidates = new List<string>
                 {
-#if DEBUG
-                    Debug.WriteLine($"Settings file found at primary path: {primaryFullPath}");
-#endif
-                    return primaryFullPath;
-                }
+                    // as written: macro expanded, absolute stays absolute, relative -> plan folder
+                    Path.GetFullPath(Path.Combine(planDir, Expand(settingsPath)))
+                };
 
-                // 2️⃣ Check the alternate path
                 if (!string.IsNullOrEmpty(altPath))
-                {
-                    string altFullPath = Path.Combine(altPath, Path.GetFileName(settingsPath));
-                    if (File.Exists(altFullPath))
-                    {
-#if DEBUG
-                        Debug.WriteLine($"Settings file found at alternate path: {altFullPath}");
-#endif
+                    candidates.Add(Path.GetFullPath(Path.Combine(planDir, Expand(altPath), fileName)));
 
-                        return altFullPath;
-                    }
+                candidates.Add(Path.Combine(planDir, fileName));   // next to the plan
+
+                foreach (var c in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    bool exists = File.Exists(c);
+                    Debug.WriteLine($"[SETTINGS] try {c} -> {(exists ? "FOUND" : "no")}");
+                    if (exists) return (true, c);
                 }
 
-                // 3️⃣ Check recent settings from user preferences
-                try
-                {
-                    StringCollection? recent = FTS_OperatorGUI.Settings.Default.RecentTestSettings;
-                    if (recent != null && recent.Count > 0)
-                    {
-                        foreach (string? recentFile in recent)
-                        {
-                            if (!string.IsNullOrEmpty(recentFile) && File.Exists(recentFile))
-                            {
-#if DEBUG
-                                Debug.WriteLine($"Settings file found in recent list: {recentFile}");
-#endif
-                                return recentFile;
-                            }
-                        }
-                    }
-                }
-                catch (Exception rex)
-                {
-#if DEBUG
-                    Debug.WriteLine($"Error accessing recent settings list: {rex.Message}");
-#else
-                    _ = rex; // This "uses" the variable to silence the warning
-#endif
-                }
-
-                // ❌ Not found anywhere
-#if DEBUG
-                Debug.WriteLine("Settings file not found in primary, alternate, or recent paths.");
-#endif
-                return null;
+                Debug.WriteLine($"[ERROR] Settings file '{settingsPath}' declared by plan but not found.");
+                return (true, null);
             }
             catch (Exception ex)
             {
-#if DEBUG
-                Debug.WriteLine($"Error reading TestPlan XML '{testPlanFilePath}': {ex.Message}");
-#else
-                _ = ex; // This "uses" the variable to silence the warning
-#endif
-                return null;
+                Debug.WriteLine($"[ERROR] Reading plan '{testPlanFilePath}': {ex.Message}");
+                return (false, null);
             }
+        }
+
+        private static string? FirstExistingRecentFile()
+        {
+            try
+            {
+                StringCollection? recent = FTS_OperatorGUI.Settings.Default.RecentTestSettings;
+                if (recent == null) return null;
+
+                foreach (string? f in recent)
+                {
+                    if (!string.IsNullOrEmpty(f) && File.Exists(f))
+                    {
+                        Debug.WriteLine($"[SETTINGS] Using recent list file: {f}");
+                        return f;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[SETTINGS] Recent list error: {ex.Message}");
+            }
+            return null;
         }
     }
 }

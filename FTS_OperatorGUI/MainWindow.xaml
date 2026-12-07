@@ -74,6 +74,16 @@
                     </MenuItem>
                 </Menu>
 
+                <!-- OpenTAP version (right side of the menu bar) -->
+                <TextBlock x:Name="OpenTapVersionText"
+                           Grid.Row="0"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Margin="0,0,15,0"
+                           FontSize="14"
+                           Foreground="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                           AutomationProperties.Name="OpenTAP Version" />
+
                 <Border Grid.Row="1" Height="3" Background="{DynamicResource MaterialDesign.Brush.Header.Foreground}" />
             </Grid>
 

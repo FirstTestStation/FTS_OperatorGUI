@@ -1,5 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-  
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0-windows</TargetFramework>
@@ -46,7 +46,8 @@
     <PackageReference Include="MaterialDesignColors" Version="5.3.0" />
     <PackageReference Include="MaterialDesignThemes" Version="5.3.0" />
     <PackageReference Include="MaterialDesignThemes.MahApps" Version="5.3.0" />
-    <PackageReference Include="OpenTAP" Version="9.32.3" />
+    <!-- Built against 9.34.0. At run time the exe uses the OpenTap.dll of the OpenTAP folder it is installed in (>= 9.34). -->
+    <PackageReference Include="OpenTAP" Version="9.34.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -74,6 +75,10 @@
     </None>
   </ItemGroup>
 
+
+  <!-- ============================================================ -->
+  <!-- Version check: csproj Version must match package.xml Version -->
+  <!-- ============================================================ -->
   <Target Name="ValidatePackageVersion" BeforeTargets="Build">
 
     <!-- Read package.xml -->
@@ -87,7 +92,18 @@
   </Target>
 
 
-
+  <!-- ============================================================ -->
+  <!-- OpenTap.dll must NOT be bundled inside the exe (single-file  -->
+  <!-- publish): the exe is installed in the OpenTAP folder and     -->
+  <!-- must use the OpenTap.dll that is already there.              -->
+  <!-- ============================================================ -->
+  <Target Name="KeepOpenTapOutOfBundle" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="'%(Filename)%(Extension)' == 'OpenTap.dll'">
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
 
 
   <Target Name="DebugPublishPaths" BeforeTargets="Publish">
@@ -97,35 +113,71 @@
     <Message Importance="high" Text="TargetDir: $(TargetDir)" />
   </Target>
 
+
+  <!-- ============================================================ -->
+  <!-- Build the .TapPackage from the publish folder                -->
+  <!-- ============================================================ -->
   <Target Name="ManualTapPack" AfterTargets="Publish">
-    <!-- Folders to match package.xml -->
+
+    <!-- Folders to match package.xml (same letter case everywhere: FTS_OperatorGUI) -->
     <PropertyGroup>
-      <RelativePackagePath>Packages\Fts_OperatorGUI\</RelativePackagePath>
+      <RelativePackagePath>Packages\FTS_OperatorGUI\</RelativePackagePath>
+    </PropertyGroup>
+
+    <!-- OpenTAP installation of this PC (OPENTAP_HOME, otherwise C:\Program Files\OpenTAP) -->
+    <PropertyGroup>
+      <OpenTapInstallDir>$(OPENTAP_HOME)</OpenTapInstallDir>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(OpenTapInstallDir)' == '' and Exists('$(ProgramFiles)\OpenTAP\tap.exe')">
+      <OpenTapInstallDir>$(ProgramFiles)\OpenTAP</OpenTapInstallDir>
+    </PropertyGroup>
+    <PropertyGroup>
+      <UseInstalledTap Condition="'$(OpenTapInstallDir)' != '' and Exists('$(OpenTapInstallDir)\tap.exe')">true</UseInstalledTap>
     </PropertyGroup>
 
     <!-- Create target folders -->
-    <MakeDir Directories="$(PublishDir)$(RelativePackagePath)" />
     <MakeDir Directories="$(PublishDir)$(RelativePackagePath)Logo\" />
 
     <!-- Copy logo -->
-    <Copy SourceFiles="$(ProjectDir)Logo\logo.png" DestinationFolder="$(PublishDir)$(RelativePackagePath)Logo\" />
-    <Copy SourceFiles="$(ProjectDir)Logo\changelogo.txt" DestinationFolder="$(PublishDir)$(RelativePackagePath)Logo\" />
+    <Copy SourceFiles="$(ProjectDir)Logo\logo.png;$(ProjectDir)Logo\changelogo.txt"
+          DestinationFolder="$(PublishDir)$(RelativePackagePath)Logo\" />
 
-    <!-- Copy main DLL -->
+    
+    
+    
+    <!-- Copy license (adjust the relative path to where LICENSE really is from the project folder) -->
+    <Copy SourceFiles="$(ProjectDir)\..\LICENSE"
+          DestinationFiles="$(PublishDir)$(RelativePackagePath)LICENSE.txt" />
+    
+
+    <!-- Copy main DLL (OpenTAP plugin: result listeners) next to the exe -->
     <Copy SourceFiles="$(TargetDir)FTS_OperatorGUI.dll" DestinationFolder="$(PublishDir)" />
 
-    <!-- Copy all support DLLs (NuGet + local) -->
+    <!-- Copy ONLY the support DLLs listed in package.xml (no OpenTap.dll, no tap.dll) -->
     <ItemGroup>
-      <SupportDlls Include="$(TargetDir)*.dll" Exclude="FTS_OperatorGUI.dll;tap.dll" />
+      <SupportDlls Include="$(TargetDir)ICSharpCode.AvalonEdit.dll" />
+      <SupportDlls Include="$(TargetDir)MaterialDesignThemes.Wpf.dll" />
+      <SupportDlls Include="$(TargetDir)MaterialDesignColors.dll" />
+      <SupportDlls Include="$(TargetDir)Microsoft.Xaml.Behaviors.dll" />
     </ItemGroup>
     <Copy SourceFiles="@(SupportDlls)" DestinationFolder="$(PublishDir)$(RelativePackagePath)" />
 
     <!-- Copy package.xml -->
     <Copy SourceFiles="$(ProjectDir)package.xml" DestinationFolder="$(PublishDir)" />
 
-    <!-- Run tap.dll packager -->
-    <Message Importance="high" Text="--- Creating TapPackage from $(PublishDir) ---" />
-    <Exec Command="dotnet &quot;$(TargetDir)tap.dll&quot; package create package.xml" WorkingDirectory="$(PublishDir)" />
+    <!-- Run the packager.
+         Preferred: tap.exe of the installed OpenTAP, which knows that OpenTap.dll belongs to the OpenTAP package,
+         so it is NOT copied into a Dependencies folder of the package.
+         Fallback: tap.dll from the NuGet package (can add Dependencies\OpenTap.x.y.z\OpenTap.dll). -->
+    <Message Importance="high" Condition="'$(UseInstalledTap)' == 'true'" Text="--- Creating TapPackage from $(PublishDir) with $(OpenTapInstallDir)\tap.exe ---" />
+    <Exec Condition="'$(UseInstalledTap)' == 'true'"
+          Command="&quot;$(OpenTapInstallDir)\tap.exe&quot; package create package.xml"
+          WorkingDirectory="$(PublishDir)" />
+
+    <Message Importance="high" Condition="'$(UseInstalledTap)' != 'true'" Text="--- Creating TapPackage from $(PublishDir) with NuGet tap.dll (OpenTAP not installed on this PC) ---" />
+    <Exec Condition="'$(UseInstalledTap)' != 'true'"
+          Command="dotnet &quot;$(TargetDir)tap.dll&quot; package create package.xml"
+          WorkingDirectory="$(PublishDir)" />
   </Target>
 
 
