@@ -16,6 +16,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -23,6 +24,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 
 namespace FTS_OperatorGUI
@@ -44,6 +46,11 @@ namespace FTS_OperatorGUI
         private StepResultListener? _stepResultListener;
         private readonly LineColorizer StatusColorizer;
         private readonly ConsoleResultListener _consoleReporter = new();
+
+        // Log batching: producers (any thread) only enqueue, a UI timer appends in batches
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(LogLevel Level, string Text)> _pendingLogs = new();
+        private DispatcherTimer? _logFlushTimer;
+        private const int MaxLogEntries = 5000;
         public string? CurrentSerialNumber => testPlanModel?.SerialNumber;
         public GuiLogListener? GuiLogListener => _guiLogListener;
 
@@ -70,17 +77,22 @@ namespace FTS_OperatorGUI
             Title = $"Operator GUI v{appVersion}";
             OpenTapVersionText.Text = $"OpenTAP {openTapVersion}";
 
-            // Attach early log listener
-            OpenTap.Log.AddListener(new EarlyLogListener());
-
             StatusColorizer = new LineColorizer();
             StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);
 
+            // Flush queued log messages to the StatusBox in batches (100 ms)
+            _logFlushTimer = new DispatcherTimer(DispatcherPriority.Background)
+            {
+                Interval = TimeSpan.FromMilliseconds(100)
+            };
+            _logFlushTimer.Tick += (s, e) => FlushPendingLogs();
+            _logFlushTimer.Start();
+
             SetupLogging(); // moved on app startup
 
-            var settings = EngineSettings.Current;
 #if DEBUG
-    Debug.WriteLine($"SessionLogPath MainWindow = {settings.SessionLogPath}");
+    // EngineSettings.Current is only touched in DEBUG: it forces the OpenTAP settings load
+    Debug.WriteLine($"SessionLogPath MainWindow = {EngineSettings.Current.SessionLogPath}");
     Debug.WriteLine($"GUI current dir: {Environment.CurrentDirectory}");
 #endif
 
@@ -216,7 +228,9 @@ namespace FTS_OperatorGUI
 
         private void MainPanel_Loaded(object sender, RoutedEventArgs e)
         {
-            if (sender is not DataGrid dg) // ✅ ensures dg is non-null
+#if DEBUG
+            // Debug-only diagnostics: creating automation peers is expensive, skip it in Release
+            if (sender is not DataGrid dg) // ensures dg is non-null
                 return;
 
             foreach (var item in dg.Items)
@@ -226,10 +240,8 @@ namespace FTS_OperatorGUI
                     var rowPeer = UIElementAutomationPeer.CreatePeerForElement(row);
                     var rowRect = rowPeer?.GetBoundingRectangle();
 
-#if DEBUG
-    System.Diagnostics.Debug.WriteLine(
-        $"Row {dg.ItemContainerGenerator.IndexFromContainer(row)} BoundingRectangle: {rowRect}, Visibility: {row.Visibility}");
-#endif
+                    System.Diagnostics.Debug.WriteLine(
+                        $"Row {dg.ItemContainerGenerator.IndexFromContainer(row)} BoundingRectangle: {rowRect}, Visibility: {row.Visibility}");
 
                     foreach (var column in dg.Columns)
                     {
@@ -238,14 +250,13 @@ namespace FTS_OperatorGUI
                             var cellPeer = UIElementAutomationPeer.CreatePeerForElement(cellContent);
                             var cellRect = cellPeer?.GetBoundingRectangle();
 
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine(
-                $"  Cell in column {column.Header} BoundingRectangle: {cellRect}, Focusable: {cellContent.Focusable}");
-#endif
+                            System.Diagnostics.Debug.WriteLine(
+                                $"  Cell in column {column.Header} BoundingRectangle: {cellRect}, Focusable: {cellContent.Focusable}");
                         }
                     }
                 }
             }
+#endif
         }
 
 
@@ -267,7 +278,7 @@ namespace FTS_OperatorGUI
             popup.ShowDialog();
         }
 
-    
+
 
         private void InitializeMessageBusHandler()
         {
@@ -286,24 +297,8 @@ namespace FTS_OperatorGUI
             string timeString = timestamp.ToString(@"HH\:mm\:ss\.fff ");
             string formattedLine = $"{timeString} {source,-21} {level.ToString().ToUpper(),-11} {rawMessage}";
 
-            // 2. Wrap all storage and UI updates in the Dispatcher
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                // Store the new entry in the history list
-                _allLogEntries.Add((level, formattedLine));
-
-
-                // Check filtering logic before displaying
-                if (ShouldDisplay(level.ToString()))
-                {
-                    System.Windows.Media.Brush color = GetBrushForLogLevel(level);
-                    // Append the message to the live StatusBox
-                    AppendMessageToStatusBox(formattedLine, color);
-                }
-
-                // Ensure the StatusBox scrolls to show the latest entry
-                StatusBox.ScrollToEnd();
-            });
+            // 2. Queue the entry: history, filtering and display are handled in batches by the flush timer
+            EnqueueLog(level, formattedLine);
 
             // 3. Send to the console reporter (can be outside the Dispatcher for performance)
             _consoleReporter.Report(level, formattedLine);
@@ -333,16 +328,7 @@ namespace FTS_OperatorGUI
 
             // 3️⃣ Handle reported logs
             _guiListener.OnLogReported += (msg, levelString) =>
-            {
-                LogLevel level = ConvertStringToLogLevel(levelString);
-                string cleanMessage = StripDateFromLogLine(msg.Replace(";", ""));
-
-                _allLogEntries.Add((level, cleanMessage));
-
-
-                if (ShouldDisplay(level.ToString()))
-                    AppendMessageToStatusBox(cleanMessage, GetBrushForLogLevel(level));
-            };
+                EnqueueLog(ConvertStringToLogLevel(levelString), StripDateFromLogLine(msg.Replace(";", "")));
 
             // 4️⃣ Attach TAP result listener
             _tapListener = new TapResultListener(_guiListener, model.PlanSteps);
@@ -351,18 +337,7 @@ namespace FTS_OperatorGUI
             // 5️⃣ Create GUI log listener
             _guiLogListener = new GuiLogListener(
                 (msg, level) =>
-                {
-                    Application.Current.Dispatcher.Invoke(() =>
-                    {
-                        LogLevel lvl = ConvertStringToLogLevel(level);
-                        string clean = StripDateFromLogLine(msg.Replace(";", ""));
-
-                        _allLogEntries.Add((lvl, clean));
-
-                        if (ShouldDisplay(level))
-                            AppendMessageToStatusBox(clean, GetBrushForLogLevel(lvl));
-                    });
-                },
+                    EnqueueLog(ConvertStringToLogLevel(level), StripDateFromLogLine(msg.Replace(";", ""))),
                 model.StatusFilters
             );
 
@@ -415,24 +390,58 @@ namespace FTS_OperatorGUI
             return filter?.IsChecked ?? true;
         }
 
-        private void RefreshLogDisplay()
-        {
-            StatusBox.Clear();
-            StatusColorizer.Clear();
+        // Thread-safe: can be called from any thread, never touches the UI
+        private void EnqueueLog(LogLevel level, string text) => _pendingLogs.Enqueue((level, text));
 
-            foreach (var (level, message) in _allLogEntries)
+        // UI thread only (called by the flush timer)
+        private void FlushPendingLogs()
+        {
+            if (_pendingLogs.IsEmpty) return;
+
+            var toShow = new List<(LogLevel Level, string Text)>();
+            while (_pendingLogs.TryDequeue(out var item))
             {
-                if (ShouldDisplay(level.ToString()))
-                {
-                    int offsetBeforeAppend = StatusBox.Document.TextLength;
-                    StatusBox.AppendText(message + Environment.NewLine);
-                    var line = StatusBox.Document.GetLineByOffset(offsetBeforeAppend);
-                    StatusColorizer.ColorLine(line.LineNumber, GetBrushForLogLevel(level));
-                }
+                _allLogEntries.Add(item);
+                if (ShouldDisplay(item.Level.ToString()))
+                    toShow.Add(item);
+            }
+
+            // Keep the history bounded
+            if (_allLogEntries.Count > MaxLogEntries)
+                _allLogEntries.RemoveRange(0, _allLogEntries.Count - MaxLogEntries);
+
+            AppendLines(toShow);
+        }
+
+        // One document insert, one redraw and one scroll for the whole batch
+        private void AppendLines(List<(LogLevel Level, string Text)> lines)
+        {
+            if (lines.Count == 0) return;
+
+            var doc = StatusBox.Document;
+            int startOffset = doc.TextLength;
+
+            var sb = new StringBuilder();
+            foreach (var (_, text) in lines)
+                sb.Append(text).Append(Environment.NewLine);
+            doc.Insert(startOffset, sb.ToString());
+
+            int offset = startOffset;
+            foreach (var (level, text) in lines)
+            {
+                StatusColorizer.ColorLine(doc.GetLineByOffset(offset).LineNumber, GetBrushForLogLevel(level));
+                offset += text.Length + Environment.NewLine.Length;
             }
 
             StatusBox.TextArea.TextView.Redraw();
             StatusBox.ScrollToEnd();
+        }
+
+        private void RefreshLogDisplay()
+        {
+            StatusBox.Clear();
+            StatusColorizer.Clear();
+            AppendLines(_allLogEntries.Where(e => ShouldDisplay(e.Level.ToString())).ToList());
         }
 
 
@@ -529,6 +538,9 @@ namespace FTS_OperatorGUI
                 AppendMessageToStatusBox("❌ Error: No test plan loaded.", Brushes.Red);
                 return;
             }
+
+            // Start each run with an empty log
+            ClearLog();
 
             _isRunning = true;
 
@@ -645,7 +657,7 @@ namespace FTS_OperatorGUI
 
             if (!string.IsNullOrEmpty(tapSettingsLoaded))
                 log.ReportLog($"SUCCESS: Settings file loaded {tapSettingsLoaded}", "Info");
-            
+
 
 
             try
@@ -666,7 +678,7 @@ namespace FTS_OperatorGUI
                 }
 
                 // --- Load steps into model ---
-                testPlanModel.LoadStepInfo();
+                testPlanModel.LoadStepInfo(plan);
 
                 // --- Flatten steps for UI ---
                 BuildFlatSteps(testPlanModel.PlanSteps);
@@ -740,7 +752,7 @@ namespace FTS_OperatorGUI
 
                         var item = new MenuItem
                         {
-                            Header = Path.GetFileName(plan),
+                            Header = Path.GetFileName(plan).Replace("_", "__"),
                             Tag = plan
                         };
                         item.Click += RecentPlan_Click;
@@ -819,8 +831,14 @@ namespace FTS_OperatorGUI
             }
         }
 
-        private void ClearLog_Click(object sender, RoutedEventArgs e)
+        private void ClearLog_Click(object sender, RoutedEventArgs e) => ClearLog();
+
+        // Used by the Clear Log menu and automatically when a test plan is started
+        private void ClearLog()
         {
+            // 0️⃣ Drop log lines still queued for the next UI flush
+            while (_pendingLogs.TryDequeue(out _)) { }
+
             // 1️⃣ Clear the in-memory log list
             _allLogEntries.Clear();
 
@@ -885,7 +903,7 @@ namespace FTS_OperatorGUI
 
                         var item = new MenuItem
                         {
-                            Header = Path.GetFileName(plan),
+                            Header = Path.GetFileName(plan).Replace("_", "__"),
                             Tag = plan
                         };
                         item.Click += RecentSettings_Click;
@@ -1125,4 +1143,3 @@ namespace FTS_OperatorGUI
     }
 
 }
-

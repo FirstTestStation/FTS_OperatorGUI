@@ -1,4 +1,3 @@
-﻿using ControlzEx.Standard;
 using FTS_OperatorGUI.Services;
 using OpenTap;
 using OpenTap.Diagnostic;
@@ -6,8 +5,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Numerics;
-using System.Reflection;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
@@ -21,8 +18,8 @@ namespace FTS_OperatorGUI.Models
         public static TestPlanModel? Instance { get; private set; }
         public ObservableCollection<StepInfo> PlanSteps { get; } = new();
         public ObservableCollection<StepInfo> FlatSteps { get; } = new();
-        public ObservableCollection<StatusMessage> AllMessages { get; set; } = new();
-        public ObservableCollection<StatusMessage> FilteredMessages { get; } = new();
+        public BulkObservableCollection<StatusMessage> AllMessages { get; set; } = new();
+        public BulkObservableCollection<StatusMessage> FilteredMessages { get; } = new();
         public List<(string Key, string Value)> MetaMessages { get; } = new();
         public bool IsTapSettingsLoaded { get; set; } = false;
 
@@ -49,6 +46,22 @@ namespace FTS_OperatorGUI.Models
         public string? LastSerialNumber { get; set; } = null;
 
         public Action<DateTime, LogLevel, string, string>? MessageBus { get; set; }
+
+        // Plugin discovery is expensive: run it once, in the background, as early as possible.
+        // BelowNormal priority so instrument I/O threads (SCPI) win the CPU during startup.
+        // Called from App.OnStartup.
+        private static readonly Lazy<Task> _pluginSearch = new(() =>
+        {
+            var tcs = new TaskCompletionSource();
+            new Thread(() =>
+            {
+                try { PluginManager.Search(); tcs.SetResult(); }
+                catch (Exception ex) { tcs.SetException(ex); }
+            })
+            { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
+            return tcs.Task;
+        });
+        public static Task EnsurePluginsSearched() => _pluginSearch.Value;
 
         private string _testTime = "00:00:000";
         public string TestTime
@@ -156,7 +169,7 @@ namespace FTS_OperatorGUI.Models
 
                 if (_testPlanRunning)
                 {
-                    ResetTimer();     // <<— NEW: force time to 0 immediately
+                    ResetTimer();     // force time to 0 immediately
                     StartTimer();
                 }
                 else
@@ -243,10 +256,9 @@ namespace FTS_OperatorGUI.Models
 
         public void UpdateFilteredMessages()
         {
-            var filtered = AllMessages.Where(m => StatusFilters.Any(f => f.Label == m.Type.ToString() && f.IsChecked)).ToList();
-            FilteredMessages.Clear();
-            foreach (var msg in filtered)
-                FilteredMessages.Add(msg);
+            // Single Reset notification instead of one UI update per message
+            var active = StatusFilters.Where(f => f.IsChecked).Select(f => f.Label).ToHashSet();
+            FilteredMessages.ReplaceAll(AllMessages.Where(m => active.Contains(m.Type.ToString())));
         }
 
 
@@ -265,9 +277,12 @@ namespace FTS_OperatorGUI.Models
             _testStartTime = DateTime.Now;
             Application.Current.Dispatcher.Invoke(() =>
             {
-                _timer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-                _timer.Tick += Timer_Tick;
-                _timer?.Start();
+                if (_timer == null)
+                {
+                    _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+                    _timer.Tick += Timer_Tick;   // subscribe once only
+                }
+                _timer.Start();
             });
         }
         public void ResetTimer()
@@ -304,15 +319,15 @@ namespace FTS_OperatorGUI.Models
                 }
 
                 // ------------------------------
-                // 2️⃣ Plugin discovery
+                // 2️⃣ Plugin discovery (done once, shared with startup)
                 // ------------------------------
                 try
                 {
-                    await PluginManager.SearchAsync().ConfigureAwait(false);
+                    await EnsurePluginsSearched().ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
-                    Application.Current.Dispatcher.Invoke(() =>
+                    _ = Application.Current.Dispatcher.BeginInvoke(() =>
                     {
                         StatusText = $"Plugin discovery failed: {ex.Message}";
                         TestPlanRunning = false;
@@ -323,19 +338,14 @@ namespace FTS_OperatorGUI.Models
                 // ------------------------------
                 // 3️⃣ Load TestPlan
                 // ------------------------------
-
-
-
                 TestPlan testPlan;
                 try
                 {
                     testPlan = TestPlan.Load(TestPlanPath);
-
-
                 }
                 catch (TestPlan.PlanLoadException ex)
                 {
-                    Application.Current.Dispatcher.Invoke(() =>
+                    _ = Application.Current.Dispatcher.BeginInvoke(() =>
                     {
                         StatusText = $"Failed to load test plan: {ex.Message}";
                         TestPlanRunning = false;
@@ -344,7 +354,7 @@ namespace FTS_OperatorGUI.Models
                 }
 
                 // ------------------------------
-                // 4️⃣ Prepare UI
+                // 4️⃣ Prepare UI (synchronous: the run must not start before the UI is reset)
                 // ------------------------------
                 Application.Current.Dispatcher.Invoke(() =>
                 {
@@ -398,10 +408,9 @@ namespace FTS_OperatorGUI.Models
                 // 6️⃣ Metadata
                 // ------------------------------
                 var metaData = new List<ResultParameter>
-        {
-            new ResultParameter("", "SerialNumber", SerialNumber, "SerialNumber")
-
-        };
+                {
+                    new ResultParameter("", "SerialNumber", SerialNumber, "SerialNumber")
+                };
 
 
                 source = new CancellationTokenSource();
@@ -420,7 +429,8 @@ namespace FTS_OperatorGUI.Models
                             source.Token   // CancellationToken
                         ).ConfigureAwait(false);
 
-                        Application.Current.Dispatcher.Invoke(() =>
+                        // Async: the test thread must not wait for the UI thread
+                        _ = Application.Current.Dispatcher.BeginInvoke(() =>
                         {
                             PlanVerdict = run.Verdict;
                             _lastTestVerdict = run.Verdict;
@@ -429,7 +439,7 @@ namespace FTS_OperatorGUI.Models
                 }
                 catch (Exception ex)
                 {
-                    Application.Current.Dispatcher.Invoke(() =>
+                    _ = Application.Current.Dispatcher.BeginInvoke(() =>
                     {
                         StatusText = $"Test execution error: {ex.Message}";
                     });
@@ -456,8 +466,6 @@ namespace FTS_OperatorGUI.Models
                         // Notify subscribers
                         OnTestCompleted(PlanVerdict);
                     });
-
-                
 
 
                     // ------------------------------
@@ -516,8 +524,7 @@ namespace FTS_OperatorGUI.Models
             string finalCsvPath = "";
             try
             {
-   
-               finalCsvPath = ResultListenerHelper.FinalizeAndDistributeCsv("TestResults");
+                finalCsvPath = ResultListenerHelper.FinalizeAndDistributeCsv("TestResults");
             }
             catch (Exception ex)
             {
@@ -554,29 +561,13 @@ namespace FTS_OperatorGUI.Models
             TestPlanModel.Instance?.MetaMessages.Clear();
         }
 
-        public void LoadStepInfo()
+        // Fills PlanSteps from an already loaded plan (no second TestPlan.Load)
+        public void LoadStepInfo(TestPlan plan)
         {
             PlanSteps.Clear();
-            if (!File.Exists(TestPlanPath)) return;
-
-            try
-            {
-                var plan = TestPlan.Load(TestPlanPath);
-                int stepCounter = 1;
-                foreach (var step in plan.Steps)
-                {
-                    var stepInfo = CreateStepInfoRecursive(step, ref stepCounter);
-                    PlanSteps.Add(stepInfo);
-                }
-            }
-            catch (Exception ex)
-            {
-#if DEBUG
-                Debug.WriteLine($"Failed to load steps: {ex.Message}");
-#else
-                _ = ex; // This "uses" the variable to silence the warning
-#endif
-            }
+            int stepCounter = 1;
+            foreach (var step in plan.Steps)
+                PlanSteps.Add(CreateStepInfoRecursive(step, ref stepCounter));
         }
 
         private static StepInfo CreateStepInfoRecursive(ITestStep step, ref int stepCounter)
@@ -598,21 +589,23 @@ namespace FTS_OperatorGUI.Models
             return stepInfo;
         }
 
-        public void LoadPreviousLogMessages()
+        // Only the last lines are loaded: a full session log can be very large.
+        public void LoadPreviousLogMessages(int maxLines = 500)
         {
             string logFilePath = SessionLogs.GetSessionLogFilePath();
 
             if (!File.Exists(logFilePath)) return;
 
-            var lines = File.ReadAllLines(logFilePath);
-            foreach (var line in lines)
-            {
-                var type = MessageType.Info;
-                if (line.Contains("Error")) type = MessageType.Error;
-                else if (line.Contains("Warning")) type = MessageType.Warning;
-                else if (line.Contains("Debug")) type = MessageType.Debug;
-                AppendStatusMessage(line, type);
-            }
+            var messages = File.ReadLines(logFilePath)
+                .TakeLast(maxLines)
+                .Select(line => new StatusMessage(line,
+                    line.Contains("Error") ? MessageType.Error :
+                    line.Contains("Warning") ? MessageType.Warning :
+                    line.Contains("Debug") ? MessageType.Debug :
+                    MessageType.Info))
+                .ToList();
+
+            AllMessages.AddRange(messages);
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

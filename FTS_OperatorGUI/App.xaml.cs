@@ -1,4 +1,5 @@
-﻿using FTS_OperatorGUI.Services;
+﻿using FTS_OperatorGUI.Models;
+using FTS_OperatorGUI.Services;
 using MaterialDesignThemes.Wpf;
 using OpenTap;
 using System;
@@ -16,6 +17,10 @@ namespace FTS_OperatorGUI
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            // 0. Let OpenTAP's parallel Open() calls start immediately instead of waiting for thread injection
+            ThreadPool.GetMinThreads(out int worker, out int io);
+            ThreadPool.SetMinThreads(Math.Max(worker, 32), Math.Max(io, 32));
+
             // 1. Setup Assembly Resolver FIRST for WPF/MaterialDesign
             AppDomain.CurrentDomain.AssemblyResolve += ResolveFromPackageFolder;
 
@@ -35,7 +40,10 @@ namespace FTS_OperatorGUI
                 File.AppendAllText("critical_error.log", $"{DateTime.Now}: {ex}\n");
             }
 
-            // 4. Apply theme and launch
+            // 4. Start the plugin search in the background (below-normal priority) while the UI loads
+            _ = TestPlanModel.EnsurePluginsSearched();
+
+            // 5. Apply theme and launch
             ApplySavedTheme(Settings.Default.IsDarkTheme);
 
             base.OnStartup(e);
@@ -101,15 +109,15 @@ namespace FTS_OperatorGUI
                 return null;
             }
 
+            // Cheap check first: most resolve requests are not for our package folder
+            string path = Path.Combine(AppContext.BaseDirectory, "Packages", "Fts_OperatorGUI", assemblyName + ".dll");
+            if (!File.Exists(path)) return null;
+
             // Check if already loaded
             var existing = AppDomain.CurrentDomain.GetAssemblies()
                 .FirstOrDefault(a => a.GetName().Name == assemblyName);
-            if (existing != null) return existing;
 
-            // Search in your specific package subfolder
-            string path = Path.Combine(AppContext.BaseDirectory, "Packages", "Fts_OperatorGUI", assemblyName + ".dll");
-
-            return File.Exists(path) ? Assembly.LoadFrom(path) : null;
+            return existing ?? Assembly.LoadFrom(path);
         }
 
         private static void ApplySavedTheme(bool isDarkTheme)
