@@ -67,15 +67,20 @@ namespace FTS_OperatorGUI
 
             InitializeComponent();
 
-            // Show the app version and the OpenTAP runtime version in the window title
+            // Show the app version in the window title and the OpenTAP runtime version in the menu bar
+            var appVersion = typeof(MainWindow).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion?.Split('+')[0] ?? "dev";
+
             var openTapAsm = typeof(OpenTap.TestPlan).Assembly;
             var openTapVersion = FileVersionInfo.GetVersionInfo(openTapAsm.Location)
-                                                .ProductVersion?.Split('+')[0]
-                                 ?? openTapAsm.GetName().Version?.ToString(3);
-            var appVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+                .ProductVersion?.Split('+')[0];
 
             Title = $"Operator GUI v{appVersion}";
             OpenTapVersionText.Text = $"OpenTAP {openTapVersion}";
+
+
+
 
             StatusColorizer = new LineColorizer();
             StatusBox.TextArea.TextView.LineTransformers.Add(StatusColorizer);

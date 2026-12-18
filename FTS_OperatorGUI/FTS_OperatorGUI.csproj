@@ -8,9 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationIcon>Icons\Fts.ico</ApplicationIcon>
 
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <!-- Version, AssemblyVersion and FileVersion are set by GitVersion.MsBuild (do not define them here) -->
 
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <LangVersion>latest</LangVersion>
@@ -18,6 +16,7 @@
     <!-- IMPORTANT -->
     <SelfContained>false</SelfContained>
     <PublishSingleFile>false</PublishSingleFile>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
 
     <OpenTapPackageDefinitionPath>package.xml</OpenTapPackageDefinitionPath>
     <CreateOpenTapPackage>false</CreateOpenTapPackage>
@@ -43,6 +42,7 @@
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <PackageReference Include="Emoji.Wpf" Version="0.3.4" />
+    <PackageReference Include="GitVersion.MsBuild" Version="6.*" PrivateAssets="all" />
     <PackageReference Include="MaterialDesignColors" Version="5.3.0" />
     <PackageReference Include="MaterialDesignThemes" Version="5.3.0" />
     <PackageReference Include="MaterialDesignThemes.MahApps" Version="5.3.0" />
@@ -77,22 +77,6 @@
 
 
   <!-- ============================================================ -->
-  <!-- Version check: csproj Version must match package.xml Version -->
-  <!-- ============================================================ -->
-  <Target Name="ValidatePackageVersion" BeforeTargets="Build">
-
-    <!-- Read package.xml -->
-    <XmlPeek XmlInputPath="package.xml" Query="/p:Package/@Version" Namespaces="&lt;Namespace Prefix='p' Uri='http://opentap.io/schemas/package' /&gt;">
-      <Output TaskParameter="Result" PropertyName="PackageXmlVersion" />
-    </XmlPeek>
-
-    <!-- Fail if mismatch -->
-    <Error Condition="'$(PackageXmlVersion)' != '$(Version)'" Text="Version mismatch: csproj Version=$(Version), package.xml Version=$(PackageXmlVersion)" />
-
-  </Target>
-
-
-  <!-- ============================================================ -->
   <!-- OpenTap.dll must NOT be bundled inside the exe (single-file  -->
   <!-- publish): the exe is installed in the OpenTAP folder and     -->
   <!-- must use the OpenTap.dll that is already there.              -->
@@ -111,6 +95,7 @@
     <Message Importance="high" Text="ProjectDir: $(ProjectDir)" />
     <Message Importance="high" Text="PublishDir: $(PublishDir)" />
     <Message Importance="high" Text="TargetDir: $(TargetDir)" />
+    <Message Importance="high" Text="GitVersion SemVer: $(GitVersion_SemVer)" />
   </Target>
 
 
@@ -142,16 +127,17 @@
     <Copy SourceFiles="$(ProjectDir)Logo\logo.png;$(ProjectDir)Logo\changelogo.txt"
           DestinationFolder="$(PublishDir)$(RelativePackagePath)Logo\" />
 
-    
-    
-    
     <!-- Copy license (adjust the relative path to where LICENSE really is from the project folder) -->
     <Copy SourceFiles="$(ProjectDir)\..\LICENSE"
           DestinationFiles="$(PublishDir)$(RelativePackagePath)LICENSE.txt" />
-    
 
     <!-- Copy main DLL (OpenTAP plugin: result listeners) next to the exe -->
     <Copy SourceFiles="$(TargetDir)FTS_OperatorGUI.dll" DestinationFolder="$(PublishDir)" />
+
+    <!-- Make sure exe + runtimeconfig are in the publish folder (listed in package.xml) -->
+    <Copy SourceFiles="$(TargetDir)FTS_OperatorGUI.exe;$(TargetDir)FTS_OperatorGUI.runtimeconfig.json"
+          DestinationFolder="$(PublishDir)"
+          Condition="Exists('$(TargetDir)FTS_OperatorGUI.runtimeconfig.json')" />
 
     <!-- Copy ONLY the support DLLs listed in package.xml (no OpenTap.dll, no tap.dll) -->
     <ItemGroup>
@@ -159,6 +145,7 @@
       <SupportDlls Include="$(TargetDir)MaterialDesignThemes.Wpf.dll" />
       <SupportDlls Include="$(TargetDir)MaterialDesignColors.dll" />
       <SupportDlls Include="$(TargetDir)Microsoft.Xaml.Behaviors.dll" />
+      <SupportDlls Include="$(TargetDir)Emoji.Wpf.dll" />
     </ItemGroup>
     <Copy SourceFiles="@(SupportDlls)" DestinationFolder="$(PublishDir)$(RelativePackagePath)" />
 
@@ -168,16 +155,17 @@
     <!-- Run the packager.
          Preferred: tap.exe of the installed OpenTAP, which knows that OpenTap.dll belongs to the OpenTAP package,
          so it is NOT copied into a Dependencies folder of the package.
-         Fallback: tap.dll from the NuGet package (can add Dependencies\OpenTap.x.y.z\OpenTap.dll). -->
-    <Message Importance="high" Condition="'$(UseInstalledTap)' == 'true'" Text="--- Creating TapPackage from $(PublishDir) with $(OpenTapInstallDir)\tap.exe ---" />
+         Fallback: tap.dll from the NuGet package (can add Dependencies\OpenTap.x.y.z\OpenTap.dll).
+         The package version is the same as the exe version (GitVersion). -->
+    <Message Importance="high" Condition="'$(UseInstalledTap)' == 'true'" Text="--- Creating TapPackage $(GitVersion_SemVer) from $(PublishDir) with $(OpenTapInstallDir)\tap.exe ---" />
     <Exec Condition="'$(UseInstalledTap)' == 'true'"
-          Command="&quot;$(OpenTapInstallDir)\tap.exe&quot; package create package.xml"
-          WorkingDirectory="$(PublishDir)" />
+       Command="&quot;$(OpenTapInstallDir)\tap.exe&quot; package create package.xml --project-directory &quot;$(ProjectDir).&quot;"
+       WorkingDirectory="$(PublishDir)" />
 
-    <Message Importance="high" Condition="'$(UseInstalledTap)' != 'true'" Text="--- Creating TapPackage from $(PublishDir) with NuGet tap.dll (OpenTAP not installed on this PC) ---" />
+    <Message Importance="high" Condition="'$(UseInstalledTap)' != 'true'" Text="--- Creating TapPackage $(GitVersion_SemVer) from $(PublishDir) with NuGet tap.dll (OpenTAP not installed on this PC) ---" />
     <Exec Condition="'$(UseInstalledTap)' != 'true'"
-          Command="dotnet &quot;$(TargetDir)tap.dll&quot; package create package.xml"
-          WorkingDirectory="$(PublishDir)" />
+       Command="dotnet &quot;$(TargetDir)tap.dll&quot; package create package.xml --project-directory &quot;$(ProjectDir).&quot;"
+       WorkingDirectory="$(PublishDir)" />
   </Target>
 
 

@@ -15,19 +15,23 @@ namespace FTS_OperatorGUI
     {
         internal static EarlyLogListener? EarlyLogListener { get; private set; }
 
+        static App()
+        {
+            // Must be registered before App.xaml loads its resource dictionaries
+            // (MaterialDesign, Emoji.Wpf, ...), so it cannot wait for OnStartup
+            AppDomain.CurrentDomain.AssemblyResolve += ResolveFromPackageFolder;
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             // 0. Let OpenTAP's parallel Open() calls start immediately instead of waiting for thread injection
             ThreadPool.GetMinThreads(out int worker, out int io);
             ThreadPool.SetMinThreads(Math.Max(worker, 32), Math.Max(io, 32));
 
-            // 1. Setup Assembly Resolver FIRST for WPF/MaterialDesign
-            AppDomain.CurrentDomain.AssemblyResolve += ResolveFromPackageFolder;
-
-            // 2. Fix OpenTAP Environment BEFORE any OpenTAP classes are touched
+            // 1. Fix OpenTAP Environment BEFORE any OpenTAP classes are touched
             InitializeOpenTapEnvironment();
 
-            // 3. NOW it is safe to initialize OpenTAP listeners and UI
+            // 2. NOW it is safe to initialize OpenTAP listeners and UI
             try
             {
                 EarlyLogListener = new EarlyLogListener();
@@ -40,10 +44,10 @@ namespace FTS_OperatorGUI
                 File.AppendAllText("critical_error.log", $"{DateTime.Now}: {ex}\n");
             }
 
-            // 4. Start the plugin search in the background (below-normal priority) while the UI loads
+            // 3. Start the plugin search in the background (below-normal priority) while the UI loads
             _ = TestPlanModel.EnsurePluginsSearched();
 
-            // 5. Apply theme and launch
+            // 4. Apply theme and launch
             ApplySavedTheme(Settings.Default.IsDarkTheme);
 
             base.OnStartup(e);
@@ -97,27 +101,17 @@ namespace FTS_OperatorGUI
             }
         }
 
-        private Assembly? ResolveFromPackageFolder(object? sender, ResolveEventArgs args)
+        private static Assembly? ResolveFromPackageFolder(object? sender, ResolveEventArgs args)
         {
             string assemblyName = new AssemblyName(args.Name).Name ?? string.Empty;
 
-            // Ignore system and core OpenTap assemblies
-            if (assemblyName.StartsWith("System") ||
-                assemblyName.StartsWith("Microsoft") ||
-                assemblyName.Equals("OpenTap", StringComparison.OrdinalIgnoreCase))
-            {
+            // OpenTap comes from the OpenTAP installation, never from the package folder
+            if (assemblyName.StartsWith("OpenTap", StringComparison.OrdinalIgnoreCase))
                 return null;
-            }
 
-            // Cheap check first: most resolve requests are not for our package folder
-            string path = Path.Combine(AppContext.BaseDirectory, "Packages", "Fts_OperatorGUI", assemblyName + ".dll");
-            if (!File.Exists(path)) return null;
-
-            // Check if already loaded
-            var existing = AppDomain.CurrentDomain.GetAssemblies()
-                .FirstOrDefault(a => a.GetName().Name == assemblyName);
-
-            return existing ?? Assembly.LoadFrom(path);
+            // Only called when the assembly is not already loaded, so no need to check for duplicates
+            string path = Path.Combine(AppContext.BaseDirectory, "Packages", "FTS_OperatorGUI", assemblyName + ".dll");
+            return File.Exists(path) ? Assembly.LoadFrom(path) : null;
         }
 
         private static void ApplySavedTheme(bool isDarkTheme)

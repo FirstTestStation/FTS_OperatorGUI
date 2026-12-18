@@ -2,38 +2,33 @@
 <Package Name="FTS_OperatorGUI"
          xmlns="http://opentap.io/schemas/package"
          InfoLink="https://firstteststation.github.io/FTS_Website/"
-         Version="1.0.0"
-         OS="Windows,Linux">
+         Version="$(GitVersion)"
+         OS="Windows"
+         Architecture="x64"
+         Tags="GUI Operator WPF">
 
   <Description>
-    TS Operator Graphical User Interface (GUI) is an open-source application
-    designed to run OpenTAP TestPlans in a production environment.
-    More information: https://firstteststation.github.io/FTS_Website/
+    FTS Operator GUI is a WPF operator interface that runs OpenTAP test plans.
+
+    Part of the First TestStation (FTS) project.
   </Description>
 
   <Owner>FirstTestStation</Owner>
-
-
-  <Dependencies>
-    <Package Name="OpenTAP" Version="^9.34.0" />
-  </Dependencies>
-
-
+  <SourceLicense>MIT</SourceLicense>
 
   <Files>
-    <File Path="FTS_OperatorGUI.exe" />
-    <File Path="FTS_OperatorGUI.dll" />
-    <File Path="Packages/FTS_operatorGUI/Logo/logo.png" />
-    <File Path="Packages/FTS_operatorGUI/Logo/changelogo.txt" />
-    <File Path="Packages/FTS_OperatorGUI/ICSharpCode.AvalonEdit.dll" />
-    <File Path="Packages/FTS_OperatorGUI/MaterialDesignThemes.Wpf.dll" />
-    <File Path="Packages/FTS_OperatorGUI/MaterialDesignColors.dll" />
-    <File Path="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll" />
-    <!-- License -->
-    <File Path="Packages/FTS_OperatorGUI/LICENSE.txt"/>
-
-
-    
+    <File Path="FTS_OperatorGUI.exe" SourcePath="FTS_OperatorGUI.exe"/>
+    <File Path="FTS_OperatorGUI.dll" SourcePath="FTS_OperatorGUI.dll">
+      <SetAssemblyInfo Attributes="Version"/>
+    </File>
+    <File Path="FTS_OperatorGUI.runtimeconfig.json" SourcePath="FTS_OperatorGUI.runtimeconfig.json"/>
+    <File Path="Packages/FTS_OperatorGUI/LICENSE.txt" SourcePath="Packages/FTS_OperatorGUI/LICENSE.txt"/>
+    <File Path="Packages/FTS_OperatorGUI/Logo/logo.png" SourcePath="Packages/FTS_OperatorGUI/Logo/logo.png"/>
+    <File Path="Packages/FTS_OperatorGUI/Logo/changelogo.txt" SourcePath="Packages/FTS_OperatorGUI/Logo/changelogo.txt"/>
+    <File Path="Packages/FTS_OperatorGUI/ICSharpCode.AvalonEdit.dll" SourcePath="Packages/FTS_OperatorGUI/ICSharpCode.AvalonEdit.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/MaterialDesignThemes.Wpf.dll" SourcePath="Packages/FTS_OperatorGUI/MaterialDesignThemes.Wpf.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/MaterialDesignColors.dll" SourcePath="Packages/FTS_OperatorGUI/MaterialDesignColors.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll" SourcePath="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/Emoji.Wpf.dll" SourcePath="Packages/FTS_OperatorGUI/Emoji.Wpf.dll"/>
   </Files>
-
 </Package>

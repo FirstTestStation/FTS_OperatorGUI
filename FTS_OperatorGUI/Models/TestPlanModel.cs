@@ -403,7 +403,6 @@ namespace FTS_OperatorGUI.Models
                     _csvResultListener = (ResultListener)Activator.CreateInstance(csvType)!;
                     allListeners.Add(_csvResultListener);
                 }
-
                 // ------------------------------
                 // 6️⃣ Metadata
                 // ------------------------------
@@ -412,8 +411,8 @@ namespace FTS_OperatorGUI.Models
                     new ResultParameter("", "SerialNumber", SerialNumber, "SerialNumber")
                 };
 
-
                 source = new CancellationTokenSource();
+                var finalVerdict = Verdict.Inconclusive;
 
                 try
                 {
@@ -429,12 +428,8 @@ namespace FTS_OperatorGUI.Models
                             source.Token   // CancellationToken
                         ).ConfigureAwait(false);
 
-                        // Async: the test thread must not wait for the UI thread
-                        _ = Application.Current.Dispatcher.BeginInvoke(() =>
-                        {
-                            PlanVerdict = run.Verdict;
-                            _lastTestVerdict = run.Verdict;
-                        });
+                        // Local variable: no race with the dispatcher
+                        finalVerdict = run.Verdict;
                     } // Session disposed here → logs fully written
                 }
                 catch (Exception ex)
@@ -451,22 +446,24 @@ namespace FTS_OperatorGUI.Models
                     // ------------------------------
                     Application.Current.Dispatcher.Invoke(() =>
                     {
+                        // Verdict is set here, on the UI thread, before anything reads it
+                        PlanVerdict = finalVerdict;
+                        _lastTestVerdict = finalVerdict;
+
                         TestPlanRunning = false;
                         onComplete?.Invoke();
 
                         var duration = DateTime.Now - _testStartTime;
-                        string summaryMessage = $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {PlanVerdict}";
+                        string summaryMessage = $"Test completed for SN {SerialNumber} in {duration.TotalSeconds:F3}s. Status: {finalVerdict}";
 
                         if (Application.Current.MainWindow is MainWindow mw && mw.GuiLogListener != null)
                         {
-                            // Use "Summary" as the log level
                             mw.GuiLogListener.ReportLog(summaryMessage, "Summary");
                         }
 
                         // Notify subscribers
-                        OnTestCompleted(PlanVerdict);
+                        OnTestCompleted(finalVerdict);
                     });
-
 
                     // ------------------------------
                     // 9️⃣ Cleanup GUI log listeners (safe after session)
@@ -513,8 +510,17 @@ namespace FTS_OperatorGUI.Models
 
         public void OnTestCompleted(Verdict result)
         {
-            if (Application.Current.MainWindow is not MainWindow mw ||
-                mw.DataContext is not TestPlanModel model)
+            // Clear serial number on PASS (done first so nothing below can skip it)
+            if (result == Verdict.Pass)
+            {
+                LastSerialNumber = null;
+                SerialNumber = string.Empty;
+
+                if (Application.Current.MainWindow?.DataContext is TestPlanModel model && !ReferenceEquals(model, this))
+                    model.SerialNumber = string.Empty;
+            }
+
+            if (Application.Current.MainWindow is not MainWindow mw)
                 return;
 
             // Get log path separately (CSV will be renamed by FinalizeAndDistributeCsv)
@@ -529,36 +535,25 @@ namespace FTS_OperatorGUI.Models
             catch (Exception ex)
             {
                 Debug.WriteLine($"CSV finalize failed: {ex.Message}");
-                Application.Current.Dispatcher.Invoke(() =>
-                    mw.GuiLogListener?.ReportLog($"⚠ CSV finalize failed: {ex.Message}", "Warning"));
+                mw.GuiLogListener?.ReportLog($"⚠ CSV finalize failed: {ex.Message}", "Warning");
             }
 
             // --- Update GUI log ---
-            Application.Current.Dispatcher.Invoke(() =>
+            if (mw.GuiLogListener != null)
             {
-                if (mw.GuiLogListener != null)
-                {
-                    if (!string.IsNullOrEmpty(finalCsvPath))
-                        mw.GuiLogListener.ReportLog($"CSV: {finalCsvPath}", "Summary");
-                    if (!string.IsNullOrEmpty(logPath))
-                        mw.GuiLogListener.ReportLog($"Log: {logPath}", "Summary");
-                }
-            });
+                if (!string.IsNullOrEmpty(finalCsvPath))
+                    mw.GuiLogListener.ReportLog($"CSV: {finalCsvPath}", "Summary");
+                if (!string.IsNullOrEmpty(logPath))
+                    mw.GuiLogListener.ReportLog($"Log: {logPath}", "Summary");
+            }
 
 #if DEBUG
             Debug.WriteLine($"CSV: {finalCsvPath}");
             Debug.WriteLine($"Log: {logPath}");
 #endif
 
-            // --- Clear serial number on pass ---
-            if (result == Verdict.Pass && !string.IsNullOrWhiteSpace(model.SerialNumber))
-            {
-                LastSerialNumber = null;
-                model.SerialNumber = string.Empty;
-            }
-
             // --- Clear META for next run ---
-            TestPlanModel.Instance?.MetaMessages.Clear();
+            Instance?.MetaMessages.Clear();
         }
 
         // Fills PlanSteps from an already loaded plan (no second TestPlan.Load)
