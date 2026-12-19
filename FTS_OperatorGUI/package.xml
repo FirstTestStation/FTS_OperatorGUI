@@ -2,18 +2,51 @@
 <Package Name="FTS_OperatorGUI"
          xmlns="http://opentap.io/schemas/package"
          InfoLink="https://firstteststation.github.io/FTS_Website/"
-         Version="$(GitVersion)"
          OS="Windows"
          Architecture="x64"
-         Tags="GUI Operator WPF">
+         Version="$(GitVersion)"
+         Tags="GUI Operator WPF Production Manufacturing TestPlan">
 
   <Description>
-    FTS Operator GUI is a WPF operator interface that runs OpenTAP test plans.
+    FTS Operator GUI is a WPF application designed to run OpenTAP test plans
+    on the production floor. It is intentionally simple: there are no options
+    or settings to configure, so operators need minimal training. The operator
+    selects the TestPlan, enters or scans the DUT serial number, and presses
+    Start.
+
+    Hardware settings (TapSettings) are optional. They can be embedded in the
+    TestPlan with a dedicated step, so a single .TapPlan file contains all the
+    information. When settings are kept in a separate .TapSettings file, it
+    must be loaded first, before the TestPlan.
+
+    The package installs FTS_OperatorGUI.exe in the root of the OpenTAP
+    installation folder (typically C:\Program Files\OpenTAP). It is launched
+    independently, as a standalone application. It does not require the
+    OpenTAP Editor or any commercial license: only the free, open-source
+    OpenTAP runtime is needed.
+
+    Test progress is shown in real time: each step displays its pass/fail
+    status, measured value and limits, a clear PASS/FAIL verdict is shown at
+    the end of the run, and a filterable live log shows the OpenTAP output.
+    Results can be saved to a local and/or network folder, with automatic
+    queuing when the network is unavailable. The application also checks that
+    the required OpenTAP plugins are installed before the test starts.
+
+    Includes light and dark themes and support for a custom company logo.
+
+    Open source (MIT License).
 
     Part of the First TestStation (FTS) project.
+
+    <Status>Released</Status>
+    <Links>
+      <Link Name="FTS Website" Url="https://firstteststation.github.io/FTS_Website/" />
+      <Link Name="GitHub" Url="https://github.com/FirstTestStation/FTS_OperatorGUI" />
+    </Links>
   </Description>
 
   <Owner>FirstTestStation</Owner>
+  <SourceUrl>https://github.com/FirstTestStation/FTS_OperatorGUI</SourceUrl>
   <SourceLicense>MIT</SourceLicense>
 
   <Files>
@@ -30,5 +63,8 @@
     <File Path="Packages/FTS_OperatorGUI/MaterialDesignColors.dll" SourcePath="Packages/FTS_OperatorGUI/MaterialDesignColors.dll"/>
     <File Path="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll" SourcePath="Packages/FTS_OperatorGUI/Microsoft.Xaml.Behaviors.dll"/>
     <File Path="Packages/FTS_OperatorGUI/Emoji.Wpf.dll" SourcePath="Packages/FTS_OperatorGUI/Emoji.Wpf.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/Typography.GlyphLayout.dll" SourcePath="Packages/FTS_OperatorGUI/Typography.GlyphLayout.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/Typography.OpenFont.dll" SourcePath="Packages/FTS_OperatorGUI/Typography.OpenFont.dll"/>
+    <File Path="Packages/FTS_OperatorGUI/Stfu.dll" SourcePath="Packages/FTS_OperatorGUI/Stfu.dll"/>
   </Files>
 </Package>

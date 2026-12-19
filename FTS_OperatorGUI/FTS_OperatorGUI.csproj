@@ -145,7 +145,11 @@
       <SupportDlls Include="$(TargetDir)MaterialDesignThemes.Wpf.dll" />
       <SupportDlls Include="$(TargetDir)MaterialDesignColors.dll" />
       <SupportDlls Include="$(TargetDir)Microsoft.Xaml.Behaviors.dll" />
+      <SupportDlls Include="$(TargetDir)Typography.GlyphLayout.dll" />
+      <SupportDlls Include="$(TargetDir)Typography.OpenFont.dll" />
+      <SupportDlls Include="$(TargetDir)Stfu.dll" />
       <SupportDlls Include="$(TargetDir)Emoji.Wpf.dll" />
+      
     </ItemGroup>
     <Copy SourceFiles="@(SupportDlls)" DestinationFolder="$(PublishDir)$(RelativePackagePath)" />
 
